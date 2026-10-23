@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { Alert } from 'react-native';
 import { z } from 'zod';
 import { Button, Card, FormText, KeyValue, Screen, SectionTitle } from '@/components/ui';
-import { showError } from '@/components/ui/dialogs';
+import { showError, showInfo } from '@/components/ui/dialogs';
 import { api, errorMessage } from '@/lib/api';
 import { zodResolver } from '@/lib/forms';
 import { useSession } from '@/lib/session';
@@ -31,7 +30,7 @@ export default function AccountScreen() {
     try {
       await api.post('/auth/change-password', { currentPassword: v.currentPassword, newPassword: v.newPassword });
       reset();
-      Alert.alert('Contraseña actualizada', 'Se cerraron las sesiones abiertas en otros dispositivos.', [{ text: 'OK', onPress: () => router.back() }]);
+      showInfo('Contraseña actualizada', 'Se cerraron las sesiones abiertas en otros dispositivos.', () => router.back());
     } catch (e) {
       showError(errorMessage(e));
     }

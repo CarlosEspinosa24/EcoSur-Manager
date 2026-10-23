@@ -21,7 +21,20 @@ export function setupApp(app: INestApplication) {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  app.enableCors({ origin: origins.length ? origins : false, credentials: false });
+  // En desarrollo también se acepta la versión web de Expo (puerto 8081) desde cualquier host
+  // de la red local, para poder probar la app en el navegador. En producción, solo CORS_ORIGINS.
+  const isProduction = config.get<string>('NODE_ENV') === 'production';
+  const expoWebDev = /^http:\/\/[^/]+:8081$/;
+  app.enableCors({
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin) return callback(null, true); // apps nativas y herramientas como curl no envían Origin
+      callback(null, origins.includes(origin) || (!isProduction && expoWebDev.test(origin)));
+    },
+    credentials: false,
+  });
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(

@@ -4,8 +4,13 @@ import { colors, radius, spacing } from '@/theme';
 import { TextField } from './fields';
 import { Button, Row, Text } from './primitives';
 
+// En la versión web (solo pruebas de desarrollo), Alert de React Native no muestra nada:
+// se usan los diálogos del navegador.
+const isWeb = Platform.OS === 'web';
+
 /** Confirmación nativa que devuelve una promesa. */
 export function confirm(title: string, message: string, confirmText = 'Confirmar', destructive = false) {
+  if (isWeb) return Promise.resolve(window.confirm(`${title}\n\n${message}`));
   return new Promise<boolean>((resolve) => {
     Alert.alert(
       title,
@@ -19,8 +24,17 @@ export function confirm(title: string, message: string, confirmText = 'Confirmar
   });
 }
 
-export const showError = (message: string) => Alert.alert('No se pudo completar', message);
-export const showInfo = (title: string, message: string) => Alert.alert(title, message);
+/** Aviso informativo; `onClose` se ejecuta al cerrarlo. */
+export function showInfo(title: string, message: string, onClose?: () => void) {
+  if (isWeb) {
+    window.alert(`${title}\n\n${message}`);
+    onClose?.();
+    return;
+  }
+  Alert.alert(title, message, [{ text: 'OK', onPress: onClose }], { onDismiss: onClose });
+}
+
+export const showError = (message: string) => showInfo('No se pudo completar', message);
 
 type PromptProps = {
   visible: boolean;

@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { dateOnly, dateTime, toDateString } from '@/lib/format';
 import { colors, font, radius, spacing, TOUCH } from '@/theme';
 import { Button, IconButton, Row, Text } from './primitives';
+import { WebDateInput } from './WebDateInput';
 
 // ---------- Campo de texto ----------
 
@@ -315,6 +316,19 @@ export function DateField({
       },
     });
   };
+
+  if (Platform.OS === 'web') {
+    return (
+      <View style={{ gap: 4 }}>
+        <Text variant="label">
+          {label}
+          {required ? ' *' : ''}
+        </Text>
+        <WebDateInput label={label} value={value} onChange={onChange} mode={mode} />
+        {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+      </View>
+    );
+  }
 
   return (
     <View style={{ gap: 4 }}>

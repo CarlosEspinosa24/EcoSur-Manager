@@ -30,8 +30,36 @@ export async function downloadFile(path: string, filename: string): Promise<File
   }
 }
 
+/**
+ * Versión web (solo pruebas de desarrollo): descarga con el token y abre el archivo
+ * en una pestaña nueva (PDF) o lo guarda (CSV).
+ */
+async function openInBrowser(path: string, filename: string, download: boolean) {
+  const token = await freshAccessToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ApiError(0, 'DOWNLOAD_FAILED', 'No se pudo descargar el documento. Revisa tu conexión.');
+  }
+  if (!res.ok) throw new ApiError(res.status, 'DOWNLOAD_FAILED', 'No se pudo descargar el documento.');
+  const url = URL.createObjectURL(await res.blob());
+  if (download) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+  } else {
+    window.open(url, '_blank');
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+const isWeb = Platform.OS === 'web';
+
 /** Abre el menú de compartir de Android (WhatsApp, correo, Drive...). */
 export async function sharePdf(path: string, filename: string) {
+  if (isWeb) return openInBrowser(path, filename, true);
   const file = await downloadFile(path, filename);
   if (!(await Sharing.isAvailableAsync())) {
     throw new ApiError(0, 'SHARE_UNAVAILABLE', 'Este dispositivo no permite compartir archivos.');
@@ -45,6 +73,7 @@ export async function sharePdf(path: string, filename: string) {
 
 /** Abre el PDF con el visor instalado en el teléfono. */
 export async function openPdf(path: string, filename: string) {
+  if (isWeb) return openInBrowser(path, filename, false);
   const file = await downloadFile(path, filename);
   if (Platform.OS === 'android' && file.contentUri) {
     try {
@@ -63,6 +92,7 @@ export async function openPdf(path: string, filename: string) {
 
 /** Descarga y comparte un reporte CSV (se abre en Excel, Google Sheets, etc.). */
 export async function shareCsv(path: string, filename: string) {
+  if (isWeb) return openInBrowser(path, filename, true);
   const file = await downloadFile(path, filename);
   await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: `Exportar ${filename}`, UTI: 'public.comma-separated-values-text' });
 }

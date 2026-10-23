@@ -1,9 +1,9 @@
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from './secure-storage';
 import { create } from 'zustand';
 
 /**
- * Estado de sesión. Los tokens se guardan cifrados con SecureStore
- * (Keystore de Android / Keychain de iOS), nunca en AsyncStorage.
+ * Estado de sesión. En el teléfono los tokens se guardan cifrados con SecureStore
+ * (Keystore de Android / Keychain de iOS), nunca en AsyncStorage. Ver secure-storage.ts.
  */
 
 const ACCESS_KEY = 'ecosur.accessToken';
@@ -46,9 +46,9 @@ export const useSession = create<SessionState>((set) => ({
   restore: async () => {
     try {
       const [accessToken, refreshToken, userJson] = await Promise.all([
-        SecureStore.getItemAsync(ACCESS_KEY),
-        SecureStore.getItemAsync(REFRESH_KEY),
-        SecureStore.getItemAsync(USER_KEY),
+        secureStorage.get(ACCESS_KEY),
+        secureStorage.get(REFRESH_KEY),
+        secureStorage.get(USER_KEY),
       ]);
       if (refreshToken && userJson) {
         set({
@@ -67,26 +67,26 @@ export const useSession = create<SessionState>((set) => ({
 
   signIn: async (tokens, user) => {
     await Promise.all([
-      SecureStore.setItemAsync(ACCESS_KEY, tokens.accessToken),
-      SecureStore.setItemAsync(REFRESH_KEY, tokens.refreshToken),
-      SecureStore.setItemAsync(USER_KEY, JSON.stringify(user)),
+      secureStorage.set(ACCESS_KEY, tokens.accessToken),
+      secureStorage.set(REFRESH_KEY, tokens.refreshToken),
+      secureStorage.set(USER_KEY, JSON.stringify(user)),
     ]);
     set({ status: 'signedIn', user, notice: null, ...tokens });
   },
 
   setTokens: async (tokens) => {
     await Promise.all([
-      SecureStore.setItemAsync(ACCESS_KEY, tokens.accessToken),
-      SecureStore.setItemAsync(REFRESH_KEY, tokens.refreshToken),
+      secureStorage.set(ACCESS_KEY, tokens.accessToken),
+      secureStorage.set(REFRESH_KEY, tokens.refreshToken),
     ]);
     set(tokens);
   },
 
   signOut: async (notice) => {
     await Promise.all([
-      SecureStore.deleteItemAsync(ACCESS_KEY),
-      SecureStore.deleteItemAsync(REFRESH_KEY),
-      SecureStore.deleteItemAsync(USER_KEY),
+      secureStorage.remove(ACCESS_KEY),
+      secureStorage.remove(REFRESH_KEY),
+      secureStorage.remove(USER_KEY),
     ]);
     set({
       status: 'signedOut',

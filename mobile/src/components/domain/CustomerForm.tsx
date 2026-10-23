@@ -1,8 +1,7 @@
 import { useForm } from 'react-hook-form';
-import { Alert } from 'react-native';
 import { z } from 'zod';
 import { Button, Card, FormText, Screen, SectionTitle } from '@/components/ui';
-import { showError } from '@/components/ui/dialogs';
+import { confirm, showError } from '@/components/ui/dialogs';
 import { errorMessage, isApiError } from '@/lib/api';
 import { nullIfEmpty, optionalEmail, optionalText, zodResolver } from '@/lib/forms';
 import type { Customer } from '@/lib/types';
@@ -69,13 +68,13 @@ export function CustomerForm({
       if (isApiError(e) && e.code === 'CUSTOMER_POSSIBLE_DUPLICATE') {
         const matches = (e.details as { name: string; phone: string | null }[] | undefined) ?? [];
         const list = matches.map((m) => `• ${m.name}${m.phone ? ` (${m.phone})` : ''}`).join('\n');
-        Alert.alert('Posible cliente duplicado', `${e.message}\n\n${list}`, [
-          { text: 'Revisar', style: 'cancel' },
-          {
-            text: 'Guardar de todos modos',
-            onPress: () => void onSubmit({ ...payload, allowDuplicate: true }).catch((err) => showError(errorMessage(err))),
-          },
-        ]);
+        const ok = await confirm('Posible cliente duplicado', `${e.message}\n\n${list}`, 'Guardar de todos modos');
+        if (!ok) return;
+        try {
+          await onSubmit({ ...payload, allowDuplicate: true });
+        } catch (err) {
+          showError(errorMessage(err));
+        }
         return;
       }
       showError(errorMessage(e));

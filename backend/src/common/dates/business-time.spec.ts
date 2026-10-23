@@ -24,6 +24,12 @@ describe('business-time', () => {
     );
   });
 
+  it('aplica el horario de verano histórico de México (abolido en 2022)', () => {
+    // Mayo de 1998: CDMX estaba en UTC−5
+    expect(zonedMidnightToUtc(1998, 5, 31, MX).toISOString()).toBe('1998-05-31T05:00:00.000Z');
+    expect(toZonedDateString(new Date('1998-05-31T05:30:00Z'), MX)).toBe('1998-05-31');
+  });
+
   it('obtiene la fecha local de un instante UTC', () => {
     // 2026-10-24 03:00 UTC sigue siendo 23 de octubre en CDMX
     expect(toZonedDateString(new Date('2026-10-24T03:00:00Z'), MX)).toBe('2026-10-23');

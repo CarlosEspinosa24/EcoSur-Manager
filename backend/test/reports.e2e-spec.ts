@@ -80,9 +80,10 @@ describe('Dashboard, reportes y búsqueda (e2e)', () => {
   });
 
   it('agrupa correctamente por día local (zona horaria del negocio)', async () => {
-    // 05:30 UTC del día siguiente sigue siendo el mismo día en CDMX (23:30 local).
+    // 04:30 UTC del día siguiente sigue siendo el mismo día en CDMX: 22:30 local (UTC−6)
+    // o 23:30 en fechas históricas con horario de verano (UTC−5, vigente en México hasta 2022).
     const next = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    await sale('100', `${next}T05:30:00.000Z`);
+    await sale('100', `${next}T04:30:00.000Z`);
     const r = await ctx.api.get(`/reports/sales?from=${day}&to=${day}`).expect(200);
     expect(r.body.totals.total).toBe('12600.00');
   });

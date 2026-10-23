@@ -98,7 +98,7 @@ Cómo abrir la app:
 
 - **Android**: en Expo Go toca **Scan QR code** (no uses la cámara del teléfono) o **Enter URL manually** y escribe la dirección `exp://…`.
 - **iPhone**: con Expo Go instalado, escanea el QR con la app Cámara y acepta el permiso de **red local**.
-- No la abras en el navegador: la versión web no está soportada (el navegador bloquea la API y no tiene almacenamiento seguro).
+- **Navegador de la PC** (para probar rápido): abre `http://localhost:8081`. Es solo para desarrollo: la sesión se guarda en el navegador sin cifrar, los PDF se abren en otra pestaña y las confirmaciones usan los diálogos del navegador. La experiencia real es la del teléfono.
 
 Si la IP detectada no es la correcta (por ejemplo, con varias redes conectadas):
 

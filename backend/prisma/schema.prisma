@@ -175,6 +175,9 @@ model BusinessSettings {
   defaultSaleTerms        String?  @map("default_sale_terms")
   defaultServiceTerms     String?  @map("default_service_terms")
   documentFooter          String?  @map("document_footer")
+  /// Frases rápidas que la app ofrece como opciones al cotizar (editables por el negocio).
+  installationOptions     String[] @default(["Instalación en muro", "Instalación en azotea", "Instalación en techo o losa", "Requiere escalera o andamio", "Requiere preparación eléctrica", "Requiere tubería adicional", "Retiro de equipo anterior"]) @map("installation_options")
+  noteOptions             String[] @default([]) @map("note_options")
   updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("business_settings")

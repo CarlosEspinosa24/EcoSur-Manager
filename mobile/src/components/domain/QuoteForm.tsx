@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Button, Card, DateField, Screen, SectionTitle, Text, TextField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, Screen, SectionTitle, Text, TextField } from '@/components/ui';
 import { showError } from '@/components/ui/dialogs';
 import { api, errorMessage } from '@/lib/api';
 import { nullIfEmpty } from '@/lib/forms';
-import { todayString } from '@/lib/format';
+import { addDays, todayString } from '@/lib/format';
+import { linesOf, toggleLine, VALIDITY_DAYS } from '@/lib/options';
 import type { BusinessSettings, Customer } from '@/lib/types';
 import { LineItemsEditor, DraftLine, lineToPayload } from './LineItemsEditor';
 import { CustomerPicker } from './pickers';
@@ -68,6 +69,11 @@ export function QuoteForm({
   // Condiciones predeterminadas del negocio en cotizaciones nuevas (editables).
   const shownTerms = !termsTouched && isNew ? (settings.data?.defaultQuoteTerms ?? '') : terms;
 
+  // Vigencias rápidas: hoy + 7, 15 o 30 días (más la predeterminada del negocio si es otra).
+  const today = todayString();
+  const days = [...new Set([...VALIDITY_DAYS, settings.data?.defaultQuoteValidityDays ?? 15])].sort((a, b) => a - b);
+  const validityOptions = days.map((d) => ({ label: `${d} días`, date: addDays(today, d) }));
+
   const save = async (issue: boolean) => {
     if (!customer) return setCustomerError('Elige un cliente');
     if (validUntil && validUntil < todayString()) return showError('La vigencia no puede ser anterior a hoy.');
@@ -97,12 +103,13 @@ export function QuoteForm({
             if (!installationAddress) setInstallationAddress(addressOf(c));
           }}
         />
-        <DateField
+        <ChoiceChips
           label="Vigencia"
-          value={validUntil}
-          onChange={setValidUntil}
-          clearable
+          options={validityOptions.map((o) => o.label)}
+          selected={validityOptions.filter((o) => o.date === validUntil).map((o) => o.label)}
+          onToggle={(label) => setValidUntil(validityOptions.find((o) => o.label === label)?.date ?? null)}
         />
+        <DateField label="O elige una fecha" value={validUntil} onChange={setValidUntil} clearable />
         {!validUntil && settings.data && (
           <Text variant="small">
             Sin fecha elegida: vigencia de {settings.data.defaultQuoteValidityDays} días a partir de hoy.
@@ -116,11 +123,24 @@ export function QuoteForm({
       <SectionTitle>Instalación</SectionTitle>
       <Card>
         <TextField label="Domicilio de instalación" value={installationAddress} onChangeText={setInstallationAddress} multiline />
-        <TextField label="Datos de la instalación" value={installationDetails} onChangeText={setInstallationDetails} multiline placeholder="Ej. instalación en azotea, distancia de 8 m al tablero" />
+        <ChoiceChips
+          label="Datos de la instalación"
+          options={settings.data?.installationOptions ?? []}
+          selected={linesOf(installationDetails)}
+          onToggle={(o) => setInstallationDetails((t) => toggleLine(t, o))}
+          hint="Toca las que apliquen. Puedes editar estas opciones en Configuración → Datos del negocio."
+        />
+        <TextField label="Otros detalles" value={installationDetails} onChangeText={setInstallationDetails} multiline placeholder="Se llena con las opciones elegidas; puedes agregar más" />
       </Card>
 
       <SectionTitle>Observaciones y condiciones</SectionTitle>
       <Card>
+        <ChoiceChips
+          label="Observaciones frecuentes"
+          options={settings.data?.noteOptions ?? []}
+          selected={linesOf(notes)}
+          onToggle={(o) => setNotes((t) => toggleLine(t, o))}
+        />
         <TextField label="Observaciones" value={notes} onChangeText={setNotes} multiline />
         <TextField
           label="Condiciones"

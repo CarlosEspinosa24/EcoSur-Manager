@@ -59,3 +59,9 @@ export const toDateString = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const monthStart = () => `${todayString().slice(0, 8)}01`;
+
+/** Suma días a una fecha 'AAAA-MM-DD' (aritmética de calendario). */
+export const addDays = (dateString: string, days: number) => {
+  const [y, m, d] = dateString.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+};

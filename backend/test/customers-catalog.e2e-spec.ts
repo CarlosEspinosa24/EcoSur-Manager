@@ -217,6 +217,28 @@ describe('Clientes y catálogo (e2e)', () => {
         .expect(200);
     });
 
+    it('guarda las opciones rápidas para cotizar y valida su tamaño', async () => {
+      const current = await ctx.api.get('/settings/business').expect(200);
+      expect(Array.isArray(current.body.installationOptions)).toBe(true);
+      const res = await ctx.api
+        .patch('/settings/business', {
+          installationOptions: ['Instalación en muro', 'Requiere andamio'],
+          noteOptions: ['Incluye visita técnica'],
+        })
+        .expect(200);
+      expect(res.body.installationOptions).toEqual(['Instalación en muro', 'Requiere andamio']);
+      expect(res.body.noteOptions).toEqual(['Incluye visita técnica']);
+      await ctx.api.patch('/settings/business', { noteOptions: [''] }).expect(400);
+      await ctx.api.patch('/settings/business', { noteOptions: 'no-es-lista' }).expect(400);
+      // restaurar para no afectar otras pruebas
+      await ctx.api
+        .patch('/settings/business', {
+          installationOptions: current.body.installationOptions,
+          noteOptions: current.body.noteOptions,
+        })
+        .expect(200);
+    });
+
     it('cambia el formato de folio', async () => {
       await ctx.api.put('/settings/folio-formats', { type: 'QUOTE', prefix: 'cot' }).expect(400);
       const res = await ctx.api.get('/settings/folio-formats').expect(200);

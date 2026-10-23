@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsIn,
@@ -62,6 +64,27 @@ export class UpdateBusinessSettingsDto {
   @ApiPropertyOptional() @OptionalText(4000) defaultSaleTerms?: string | null;
   @ApiPropertyOptional() @OptionalText(4000) defaultServiceTerms?: string | null;
   @ApiPropertyOptional() @OptionalText(500) documentFooter?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Opciones rápidas para "Datos de la instalación"',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  @MaxLength(200, { each: true })
+  installationOptions?: string[];
+
+  @ApiPropertyOptional({ type: [String], description: 'Opciones rápidas para "Observaciones"' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  @MaxLength(300, { each: true })
+  noteOptions?: string[];
 }
 
 export class CreateTaxRateDto {

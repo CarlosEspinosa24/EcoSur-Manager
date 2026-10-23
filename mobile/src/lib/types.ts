@@ -32,6 +32,7 @@ export interface Category {
   id: string;
   name: string;
   isActive: boolean;
+  _count?: { items: number };
 }
 
 export interface CatalogItem {
@@ -256,6 +257,8 @@ export interface BusinessSettings {
   defaultSaleTerms: string | null;
   defaultServiceTerms: string | null;
   documentFooter: string | null;
+  installationOptions: string[];
+  noteOptions: string[];
 }
 
 export interface AuditEntry {

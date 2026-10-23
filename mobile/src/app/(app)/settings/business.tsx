@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { AuthImage, imageForm } from '@/components/domain/AuthImage';
-import { Button, Card, confirm, ErrorState, Loading, Row, Screen, SectionTitle, Text, TextField } from '@/components/ui';
+import { Button, Card, confirm, ErrorState, Loading, OptionListEditor, Row, Screen, SectionTitle, Text, TextField } from '@/components/ui';
 import { showError } from '@/components/ui/dialogs';
 import { api, errorMessage } from '@/lib/api';
 import { nullIfEmpty } from '@/lib/forms';
@@ -41,6 +41,8 @@ const toForm = (s: BusinessSettings): Form => ({
 function BusinessForm({ settings }: { settings: BusinessSettings }) {
   const qc = useQueryClient();
   const [f, setF] = useState<Form>(() => toForm(settings));
+  const [installationOptions, setInstallationOptions] = useState(settings.installationOptions ?? []);
+  const [noteOptions, setNoteOptions] = useState(settings.noteOptions ?? []);
   const [saving, setSaving] = useState(false);
 
   const uploadLogo = useAction(
@@ -75,6 +77,8 @@ function BusinessForm({ settings }: { settings: BusinessSettings }) {
         defaultSaleTerms: nullIfEmpty(f.defaultSaleTerms),
         defaultServiceTerms: nullIfEmpty(f.defaultServiceTerms),
         documentFooter: nullIfEmpty(f.documentFooter),
+        installationOptions,
+        noteOptions,
       });
       await qc.invalidateQueries({ queryKey: ['settings'] });
       router.back();
@@ -121,6 +125,24 @@ function BusinessForm({ settings }: { settings: BusinessSettings }) {
         <TextField label="Condiciones de notas de venta" value={f.defaultSaleTerms} onChangeText={set('defaultSaleTerms')} multiline />
         <TextField label="Condiciones de órdenes de servicio" value={f.defaultServiceTerms} onChangeText={set('defaultServiceTerms')} multiline />
         <TextField label="Pie de página" value={f.documentFooter} onChangeText={set('documentFooter')} />
+      </Card>
+
+      <SectionTitle>Opciones rápidas al cotizar</SectionTitle>
+      <Card>
+        <OptionListEditor
+          label="Datos de la instalación"
+          value={installationOptions}
+          onChange={setInstallationOptions}
+          placeholder="Ej. Distancia mayor a 5 m"
+          hint="Aparecen como opciones para tocar al hacer una cotización. Toca una para quitarla."
+        />
+        <OptionListEditor
+          label="Observaciones frecuentes"
+          value={noteOptions}
+          onChange={setNoteOptions}
+          placeholder="Ej. Incluye visita técnica"
+          hint="Escribe solo condiciones que el negocio realmente ofrece."
+        />
       </Card>
       <Button title="Guardar" icon="save-outline" onPress={() => void save()} loading={saving} />
     </Screen>

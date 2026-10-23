@@ -32,13 +32,15 @@ interface TextFieldProps extends TextInputProps {
 export function TextField({ label, error, hint, required, style, multiline, ...props }: TextFieldProps) {
   return (
     <View style={{ gap: 4 }}>
-      <Text variant="label">
-        {label}
-        {required ? ' *' : ''}
-      </Text>
+      {label ? (
+        <Text variant="label">
+          {label}
+          {required ? ' *' : ''}
+        </Text>
+      ) : null}
       <TextInput
         placeholderTextColor={colors.textSoft}
-        accessibilityLabel={label}
+        accessibilityLabel={label || props.placeholder}
         multiline={multiline}
         style={[
           styles.input,
@@ -404,5 +406,110 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   segment: { flex: 1, minHeight: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   pickerItem: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: TOUCH, justifyContent: 'center', backgroundColor: colors.surface },
 });
+
+/**
+ * Opciones en "chips" que se eligen tocando (en lugar de escribir texto libre).
+ * - single: una sola opción (p. ej. unidad de medida).
+ * - multiple: varias (p. ej. datos de la instalación).
+ */
+export function ChoiceChips({
+  label,
+  options,
+  selected,
+  onToggle,
+  hint,
+}: {
+  label?: string;
+  options: string[];
+  selected: string[];
+  onToggle: (option: string) => void;
+  hint?: string;
+}) {
+  if (!options.length) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      {label && <Text variant="label">{label}</Text>}
+      <View style={styles.chipWrap}>
+        {options.map((o) => {
+          const active = selected.includes(o);
+          return (
+            <Pressable
+              key={o}
+              onPress={() => onToggle(o)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: active }}
+              style={[styles.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}
+            >
+              {active && <Ionicons name="checkmark" size={14} color={colors.white} />}
+              <Text style={{ color: active ? colors.white : colors.text, fontSize: font.sm, fontWeight: '600' }}>{o}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {hint && <Text variant="small">{hint}</Text>}
+    </View>
+  );
+}
+
+/** Editor de una lista de opciones: chips con ✕ para quitar y un campo para agregar. */
+export function OptionListEditor({
+  label,
+  value,
+  onChange,
+  placeholder,
+  hint,
+}: {
+  label: string;
+  value: string[];
+  onChange: (v: string[]) => void;
+  placeholder?: string;
+  hint?: string;
+}) {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    const t = draft.trim();
+    if (t && !value.includes(t)) onChange([...value, t]);
+    setDraft('');
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Text variant="label">{label}</Text>
+      <View style={styles.chipWrap}>
+        {value.length === 0 && <Text variant="small">Sin opciones.</Text>}
+        {value.map((o) => (
+          <Pressable
+            key={o}
+            onPress={() => onChange(value.filter((x) => x !== o))}
+            accessibilityRole="button"
+            accessibilityLabel={`Quitar opción ${o}`}
+            style={styles.chip}
+          >
+            <Text style={{ fontSize: font.sm }}>{o}</Text>
+            <Ionicons name="close" size={14} color={colors.textMuted} />
+          </Pressable>
+        ))}
+      </View>
+      <Row style={{ alignItems: 'flex-end' }}>
+        <View style={{ flex: 1 }}>
+          <TextField label="" value={draft} onChangeText={setDraft} placeholder={placeholder ?? 'Nueva opción'} onSubmitEditing={add} returnKeyType="done" />
+        </View>
+        <Button compact title="Agregar" icon="add" onPress={add} disabled={!draft.trim()} />
+      </Row>
+      {hint && <Text variant="small">{hint}</Text>}
+    </View>
+  );
+}

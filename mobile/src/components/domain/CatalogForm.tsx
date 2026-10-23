@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { Button, Card, FormText, Screen, SectionTitle, Segmented, SelectField, Text } from '@/components/ui';
+import { Button, Card, ChoiceChips, FormText, Screen, SectionTitle, Segmented, SelectField, Text } from '@/components/ui';
 import { showError } from '@/components/ui/dialogs';
 import { api, errorMessage } from '@/lib/api';
 import { moneyText, nullIfEmpty, optionalText, zodResolver } from '@/lib/forms';
+import { UNITS } from '@/lib/options';
 import type { CatalogItem, Category } from '@/lib/types';
 
 const months = optionalText(3).refine((v) => !v || /^\d{1,3}$/.test(v), 'Meses en número entero');
@@ -124,7 +125,18 @@ export function CatalogForm({
       <SectionTitle>Precio</SectionTitle>
       <Card>
         <FormText control={control} name="salePrice" label="Precio de venta" keyboardType="decimal-pad" required hint="Precio predeterminado. En cada cotización puedes usar un precio especial." />
-        <FormText control={control} name="unit" label="Unidad de medida" placeholder="pieza, metro, servicio…" required />
+        <Controller
+          control={control}
+          name="unit"
+          render={({ field }) => (
+            <ChoiceChips
+              label="Unidad de medida"
+              options={UNITS.includes(field.value) ? UNITS : [...UNITS, field.value]}
+              selected={[field.value]}
+              onToggle={field.onChange}
+            />
+          )}
+        />
         <FormText control={control} name="cost" label="Costo interno (privado)" keyboardType="decimal-pad" hint="Nunca aparece en documentos ni en el catálogo público." />
         <Controller
           control={control}

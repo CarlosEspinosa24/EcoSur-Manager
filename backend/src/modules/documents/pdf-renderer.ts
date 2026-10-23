@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import PDFDocument from 'pdfkit';
 import type { BusinessSnapshot } from '../settings/settings.service.js';
 import type { CustomerSnapshot } from '../shared/snapshots.js';
@@ -48,6 +49,18 @@ const C = {
 
 const MARGIN = 40;
 
+/**
+ * Fuente Unicode incrustada (DejaVu Sans, licencia libre). Las 14 fuentes estándar de PDF
+ * solo cubren Latin-1, por lo que símbolos como ≥, ℃ o → saldrían corruptos.
+ */
+const require = createRequire(import.meta.url);
+const FONT_FILES = {
+  regular: require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf'),
+  bold: require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf'),
+};
+const FONT = 'Body';
+const FONT_BOLD = 'Bold';
+
 export function renderPdf(data: PdfDocumentData): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
@@ -56,6 +69,9 @@ export function renderPdf(data: PdfDocumentData): Promise<Buffer> {
       bufferPages: true,
       info: { Title: `${data.title} ${data.folio}`, Author: data.business.businessName },
     });
+    doc.registerFont(FONT, FONT_FILES.regular);
+    doc.registerFont(FONT_BOLD, FONT_FILES.bold);
+    doc.font(FONT);
     const chunks: Buffer[] = [];
     doc.on('data', (c: Buffer) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -103,12 +119,12 @@ function drawHeader(doc: PDFKit.PDFDocument, data: PdfDocumentData) {
   const b = data.business;
   doc
     .fillColor(C.dark)
-    .font('Helvetica-Bold')
+    .font(FONT_BOLD)
     .fontSize(16)
     .text(b.businessName, textX, top, {
       width: width * 0.55 - (textX - left),
     });
-  doc.font('Helvetica').fontSize(8.5).fillColor(C.muted);
+  doc.font(FONT).fontSize(8.5).fillColor(C.muted);
   const businessLines = [
     b.legalName,
     b.taxId && `RFC: ${b.taxId}`,
@@ -123,17 +139,17 @@ function drawHeader(doc: PDFKit.PDFDocument, data: PdfDocumentData) {
   const boxW = width * 0.4;
   const boxX = left + width - boxW;
   doc.roundedRect(boxX, top, boxW, 64, 6).fill(C.dark);
-  doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(13);
+  doc.fillColor('#ffffff').font(FONT_BOLD).fontSize(13);
   doc.text(data.title, boxX + 10, top + 9, { width: boxW - 20, align: 'right' });
   doc
-    .font('Helvetica')
+    .font(FONT)
     .fontSize(10)
     .text(`Folio: ${data.folio}`, { width: boxW - 20, align: 'right' });
   doc.fontSize(9).text(`Fecha: ${data.date}`, { width: boxW - 20, align: 'right' });
 
   let rightBottom = top + 70;
   if (data.stamp) {
-    doc.fillColor(C.danger).font('Helvetica-Bold').fontSize(11);
+    doc.fillColor(C.danger).font(FONT_BOLD).fontSize(11);
     doc.text(data.stamp, boxX, rightBottom, { width: boxW, align: 'right' });
     rightBottom = doc.y + 2;
   }
@@ -143,11 +159,11 @@ function drawHeader(doc: PDFKit.PDFDocument, data: PdfDocumentData) {
     const valueW = boxW - labelW;
     doc.fontSize(8.5).fillColor(C.text);
     for (const [label, value] of data.meta) {
-      doc.font('Helvetica');
+      doc.font(FONT);
       const h = Math.max(doc.heightOfString(value, { width: valueW }), 10);
-      doc.font('Helvetica-Bold').text(label, boxX + 10, rightBottom, { width: labelW - 10 });
+      doc.font(FONT_BOLD).text(label, boxX + 10, rightBottom, { width: labelW - 10 });
       doc
-        .font('Helvetica')
+        .font(FONT)
         .text(value, boxX + labelW, rightBottom, { width: valueW - 10, align: 'right' });
       rightBottom += h + 2;
     }
@@ -166,9 +182,9 @@ function drawHeader(doc: PDFKit.PDFDocument, data: PdfDocumentData) {
 
 function drawCustomer(doc: PDFKit.PDFDocument, c: CustomerSnapshot) {
   const left = doc.page.margins.left;
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(C.brand).text('CLIENTE', left, doc.y);
-  doc.font('Helvetica-Bold').fontSize(11).fillColor(C.text).text(c.name);
-  doc.font('Helvetica').fontSize(9).fillColor(C.text);
+  doc.font(FONT_BOLD).fontSize(9).fillColor(C.brand).text('CLIENTE', left, doc.y);
+  doc.font(FONT_BOLD).fontSize(11).fillColor(C.text).text(c.name);
+  doc.font(FONT).fontSize(9).fillColor(C.text);
   const contact = [c.phone && `Tel. ${c.phone}`, c.email].filter(Boolean).join('  ·  ');
   if (contact) doc.text(contact);
   if (c.address) doc.text(c.address);
@@ -189,7 +205,7 @@ function drawTableHeader(doc: PDFKit.PDFDocument) {
   const width = contentWidth(doc);
   const y = doc.y;
   doc.rect(left, y, width, 18).fill(C.brand);
-  doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#ffffff');
+  doc.font(FONT_BOLD).fontSize(8.5).fillColor('#ffffff');
   let x = left;
   for (const col of COLS) {
     const w = width * col.ratio;
@@ -207,7 +223,7 @@ function drawLines(doc: PDFKit.PDFDocument, lines: PdfLine[]) {
 
   lines.forEach((line, i) => {
     const descW = width * COLS[0].ratio - 8;
-    doc.font('Helvetica').fontSize(8.5);
+    doc.font(FONT).fontSize(8.5);
     const descH = doc.heightOfString(line.description, { width: descW });
     const detailH = line.detail
       ? doc.fontSize(7.5).heightOfString(line.detail, { width: descW }) + 1
@@ -224,7 +240,7 @@ function drawLines(doc: PDFKit.PDFDocument, lines: PdfLine[]) {
     let x = left;
     for (const col of COLS) {
       const w = width * col.ratio;
-      doc.font('Helvetica').fontSize(8.5).fillColor(C.text);
+      doc.font(FONT).fontSize(8.5).fillColor(C.text);
       if (col.key === 'description') {
         doc.text(line.description, x + 4, y + 4, { width: w - 8 });
         if (line.detail)
@@ -263,9 +279,9 @@ function drawTotals(
     const y = doc.y;
     if (t.strong) {
       doc.rect(x, y - 2, boxW, 18).fill(C.dark);
-      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(10.5);
+      doc.fillColor('#ffffff').font(FONT_BOLD).fontSize(10.5);
     } else {
-      doc.fillColor(C.text).font('Helvetica').fontSize(9);
+      doc.fillColor(C.text).font(FONT).fontSize(9);
     }
     doc.text(t.label, x + 6, y + 2, { width: boxW * 0.5 - 6 });
     doc.text(t.value, x + boxW * 0.5, y + 2, { width: boxW * 0.5 - 6, align: 'right' });
@@ -278,11 +294,11 @@ function drawTotals(
 function drawSection(doc: PDFKit.PDFDocument, title: string, body: string) {
   const left = doc.page.margins.left;
   const width = contentWidth(doc);
-  doc.font('Helvetica').fontSize(8.5);
+  doc.font(FONT).fontSize(8.5);
   const h = doc.heightOfString(body, { width });
   ensureSpace(doc, Math.min(h, 120) + 20);
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(C.brand).text(title.toUpperCase(), left, doc.y);
-  doc.font('Helvetica').fontSize(8.5).fillColor(C.text).text(body, { width });
+  doc.font(FONT_BOLD).fontSize(9).fillColor(C.brand).text(title.toUpperCase(), left, doc.y);
+  doc.font(FONT).fontSize(8.5).fillColor(C.text).text(body, { width });
   doc.moveDown(0.7);
 }
 
@@ -301,7 +317,7 @@ function drawSignatures(doc: PDFKit.PDFDocument, labels: string[]) {
       .lineWidth(0.7)
       .strokeColor(C.text)
       .stroke();
-    doc.font('Helvetica').fontSize(8.5).fillColor(C.muted);
+    doc.font(FONT).fontSize(8.5).fillColor(C.muted);
     doc.text(label, x, y + 4, { width: slot - 40, align: 'center' });
   });
   doc.x = left;
@@ -317,7 +333,7 @@ function drawFooters(doc: PDFKit.PDFDocument, data: PdfDocumentData) {
     const originalBottom = doc.page.margins.bottom;
     doc.page.margins.bottom = 0; // permite escribir en el margen sin crear páginas nuevas
     const y = doc.page.height - MARGIN - 8;
-    doc.font('Helvetica').fontSize(7).fillColor(C.muted);
+    doc.font(FONT).fontSize(7).fillColor(C.muted);
     const footer = [data.disclaimer, data.footer].filter(Boolean).join('  ·  ');
     if (footer) doc.text(footer, left, y - 10, { width: width - 70, lineBreak: true, height: 20 });
     doc.text(`Página ${i + 1} de ${range.count}`, left + width - 70, y, {

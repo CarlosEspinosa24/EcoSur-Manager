@@ -7,6 +7,9 @@ import { validateEnv } from './config/env.validation.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
+import { QuotesModule } from './modules/quotes/quotes.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
+import { SalesModule } from './modules/sales/sales.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { SharedModule } from './modules/shared/shared.module.js';
@@ -28,6 +31,9 @@ import { PrismaModule } from './prisma/prisma.module.js';
     SettingsModule,
     CustomersModule,
     CatalogModule,
+    QuotesModule,
+    DocumentsModule,
+    SalesModule,
   ],
   controllers: [HealthController],
   providers: [

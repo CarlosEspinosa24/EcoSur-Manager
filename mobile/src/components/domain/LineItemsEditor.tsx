@@ -23,7 +23,7 @@ import { money, qty } from '@/lib/format';
 import { ITEM_TYPE } from '@/lib/labels';
 import { UNITS } from '@/lib/options';
 import { useDebounced } from '@/lib/queries';
-import type { CatalogItem, Category, LineItem, Paginated, TaxRate, Totals } from '@/lib/types';
+import type { CatalogItem, Category, LineItem, Material, Paginated, TaxRate, Totals } from '@/lib/types';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -56,6 +56,21 @@ export const lineFromCatalog = (i: CatalogItem): DraftLine => ({
   quantity: '1',
   unitPrice: Number(i.salePrice).toFixed(2),
   catalogPrice: Number(i.salePrice).toFixed(2),
+  discountType: 'NONE',
+  discountValue: '',
+  taxRateId: undefined,
+});
+
+/** Convierte un material utilizado (con precio) en un concepto para cobrarlo. */
+export const lineFromMaterial = (m: Material): DraftLine => ({
+  key: nextKey(),
+  catalogItemId: m.catalogItemId,
+  itemType: 'PRODUCT',
+  description: m.description,
+  unit: m.unit,
+  quantity: qty(m.quantity),
+  unitPrice: m.unitPrice ? Number(m.unitPrice).toFixed(2) : '',
+  catalogPrice: m.unitPrice ? Number(m.unitPrice).toFixed(2) : null,
   discountType: 'NONE',
   discountValue: '',
   taxRateId: undefined,
@@ -212,7 +227,17 @@ const newCustomLine = (): DraftLine => ({
  * Catálogo integrado en la cotización: el usuario ve los servicios y productos
  * con su precio y los agrega con un toque; el precio se toma del catálogo.
  */
-function CatalogBrowser({ onAdd, onCustom }: { onAdd: (item: CatalogItem) => void; onCustom: () => void }) {
+export function CatalogBrowser({
+  onAdd,
+  onCustom,
+  title = '¿QUÉ SE VA A REALIZAR?',
+  customLabel = 'Concepto que no está en el catálogo',
+}: {
+  onAdd: (item: CatalogItem) => void;
+  onCustom: () => void;
+  title?: string;
+  customLabel?: string;
+}) {
   const [categoryId, setCategoryId] = useState('');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(false);
@@ -228,7 +253,7 @@ function CatalogBrowser({ onAdd, onCustom }: { onAdd: (item: CatalogItem) => voi
 
   return (
     <Card style={{ gap: spacing.sm }}>
-      <Text variant="label">¿QUÉ SE VA A REALIZAR?</Text>
+      <Text variant="label">{title}</Text>
       <FilterChips
         value={categoryId}
         onChange={setCategoryId}
@@ -260,7 +285,7 @@ function CatalogBrowser({ onAdd, onCustom }: { onAdd: (item: CatalogItem) => voi
       {list.length > 6 && (
         <Button compact variant="ghost" title={expanded ? 'Ver menos' : `Ver todos (${list.length})`} onPress={() => setExpanded((v) => !v)} />
       )}
-      <Button compact variant="secondary" icon="create-outline" title="Concepto que no está en el catálogo" onPress={onCustom} />
+      <Button compact variant="secondary" icon="create-outline" title={customLabel} onPress={onCustom} />
     </Card>
   );
 }

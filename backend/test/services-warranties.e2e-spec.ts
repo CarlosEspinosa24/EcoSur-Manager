@@ -40,6 +40,34 @@ describe('Órdenes de servicio y garantías (e2e)', () => {
       expect(res.body.materials).toHaveLength(1);
     });
 
+    it('guarda el precio de los materiales del catálogo y no cambia si el catálogo cambia', async () => {
+      const tubo = await createItem(ctx, {
+        name: `Tubería ${RUN}`,
+        salePrice: '85.50',
+        unit: 'metro',
+      });
+      const o = await ctx.api
+        .post('/service-orders', {
+          customerId: customer.id,
+          type: 'INSTALLATION',
+          description: 'Instalación con materiales',
+          materials: [
+            { catalogItemId: tubo.id, quantity: '5' },
+            { description: 'Cinta aislante', quantity: '2', unit: 'pieza', unitPrice: '25' },
+            { description: 'Tornillería', quantity: '1', unit: 'kit' },
+          ],
+        })
+        .expect(201);
+      const [m1, m2, m3] = o.body.materials;
+      expect(m1).toMatchObject({ description: `Tubería ${RUN}`, unit: 'metro', unitPrice: '85.5' });
+      expect(m2.unitPrice).toBe('25');
+      expect(m3.unitPrice).toBeNull();
+
+      await ctx.api.patch(`/catalog/items/${tubo.id}`, { salePrice: '120.00' }).expect(200);
+      const again = await ctx.api.get(`/service-orders/${o.body.id}`).expect(200);
+      expect(again.body.materials[0].unitPrice).toBe('85.5');
+    });
+
     it('recorre programar → reprogramar → iniciar → completar con confirmación', async () => {
       const o = await ctx.api
         .post('/service-orders', {

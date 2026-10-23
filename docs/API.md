@@ -34,7 +34,7 @@ Códigos HTTP: `200/201` éxito · `204` sin contenido · `400` validación · `
 ### Configuración
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET/PATCH | `/settings/business` | Datos del negocio, moneda, zona horaria, vigencia y condiciones predeterminadas |
+| GET/PATCH | `/settings/business` | Datos del negocio, moneda, zona horaria, vigencia, condiciones predeterminadas y opciones rápidas para cotizar (`installationOptions`, `noteOptions`) |
 | POST/GET/DELETE | `/settings/business/logo` | Subir (multipart `file`), descargar o quitar el logotipo |
 | GET/POST | `/settings/tax-rates` | Listar (`?includeInactive=true`) / crear `{ name, rate: "0.16", isDefault }` |
 | PATCH | `/settings/tax-rates/:id` | Editar, activar/desactivar, predeterminar |
@@ -95,7 +95,7 @@ Códigos HTTP: `200/201` éxito · `204` sin contenido · `400` validación · `
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/service-orders?status=open\|PENDING\|…&type=&customerId=&from=&to=&q=` | Ordenadas por fecha programada |
-| POST | `/service-orders` | Crear (con `scheduledAt` queda programada) |
+| POST | `/service-orders` | Crear (con `scheduledAt` queda programada). `materials[]`: `{ catalogItemId?, description?, quantity, unit?, unitPrice? }`; con `catalogItemId` se copia el precio del catálogo |
 | GET/PATCH | `/service-orders/:id` | Detalle / editar datos generales |
 | GET | `/service-orders/:id/history` · `/service-orders/:id/pdf` | Historial · PDF |
 | POST | `/service-orders/:id/schedule` | `{ scheduledAt, assignedTo? }` programar/reprogramar |

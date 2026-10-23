@@ -1,11 +1,8 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 import {
   Button,
   Card,
   DateField,
-  IconButton,
-  Row,
   Screen,
   SectionTitle,
   SelectField,
@@ -17,7 +14,7 @@ import { errorMessage } from '@/lib/api';
 import { nullIfEmpty } from '@/lib/forms';
 import { SERVICE_TYPE } from '@/lib/labels';
 import type { Customer, Material } from '@/lib/types';
-import { colors, spacing } from '@/theme';
+import { MaterialsEditor } from './MaterialsEditor';
 import { CustomerPicker } from './pickers';
 
 export interface ServiceOrderInitial {
@@ -84,6 +81,7 @@ export function ServiceOrderForm({
           description: m.description.trim(),
           quantity: m.quantity.trim(),
           unit: nullIfEmpty(m.unit) ?? 'pieza',
+          unitPrice: m.unitPrice ? Number(m.unitPrice).toFixed(2) : null,
         })),
       });
     } catch (e) {
@@ -92,9 +90,6 @@ export function ServiceOrderForm({
       setSaving(false);
     }
   };
-
-  const updateMaterial = (i: number, patch: Partial<Material>) =>
-    setMaterials((ms) => ms.map((m, idx) => (idx === i ? { ...m, ...patch } : m)));
 
   return (
     <Screen>
@@ -124,30 +119,8 @@ export function ServiceOrderForm({
         <TextField label="Referencias" value={locationReferences} onChangeText={setLocationReferences} multiline />
       </Card>
 
-      <SectionTitle action={<Button compact variant="ghost" icon="add" title="Material" onPress={() => setMaterials((m) => [...m, { catalogItemId: null, description: '', quantity: '1', unit: 'pieza' }])} />}>
-        Materiales
-      </SectionTitle>
-      <Card>
-        {materials.length === 0 && <Text variant="muted">Sin materiales registrados.</Text>}
-        {materials.map((m, i) => (
-          <View key={m.id ?? i} style={{ gap: spacing.sm, paddingBottom: spacing.sm }}>
-            <Row style={{ alignItems: 'flex-end' }}>
-              <View style={{ flex: 1 }}>
-                <TextField label={`Material ${i + 1}`} value={m.description} onChangeText={(v) => updateMaterial(i, { description: v })} />
-              </View>
-              <IconButton icon="trash-outline" label="Quitar material" color={colors.danger} onPress={() => setMaterials((ms) => ms.filter((_, idx) => idx !== i))} />
-            </Row>
-            <Row>
-              <View style={{ flex: 1 }}>
-                <TextField label="Cantidad" value={m.quantity} keyboardType="decimal-pad" onChangeText={(v) => updateMaterial(i, { quantity: v.replace(',', '.') })} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TextField label="Unidad" value={m.unit} onChangeText={(v) => updateMaterial(i, { unit: v })} />
-              </View>
-            </Row>
-          </View>
-        ))}
-      </Card>
+      <SectionTitle>Materiales y servicios utilizados</SectionTitle>
+      <MaterialsEditor materials={materials} onChange={setMaterials} />
 
       <SectionTitle>Observaciones</SectionTitle>
       <Card>

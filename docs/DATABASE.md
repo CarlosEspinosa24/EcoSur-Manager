@@ -8,6 +8,8 @@ PostgreSQL 17 administrado con Prisma 7. Esquema: [`backend/prisma/schema.prisma
 |---|---|
 | `20261023184301_init` | Todas las tablas, enums, llaves foráneas e índices |
 | `20261023184329_check_constraints` | Restricciones `CHECK` (importes no negativos, saldo = total − pagado, descuento ≤ subtotal, fechas de garantía ordenadas, configuración única…) |
+| `20261023222709_quote_options` | Opciones rápidas configurables para cotizar (`installation_options`, `note_options`) |
+| `20261023224456_material_unit_price` | Precio unitario de referencia en materiales de órdenes de servicio |
 
 Comandos (en `backend/`):
 

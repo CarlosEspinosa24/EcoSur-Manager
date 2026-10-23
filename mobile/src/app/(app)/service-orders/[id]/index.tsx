@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { AuthImage, imageForm } from '@/components/domain/AuthImage';
 import { DocumentActions } from '@/components/domain/DocumentActions';
+import { materialsToLines } from '@/components/domain/MaterialsEditor';
 import { HistoryList } from '@/components/domain/HistoryList';
 import {
   Badge,
@@ -24,16 +26,23 @@ import {
   TextPromptDialog,
 } from '@/components/ui';
 import { api, ApiError, errorMessage } from '@/lib/api';
-import { dateOnly, dateTime, qty } from '@/lib/format';
+import { dateOnly, dateTime, money, qty } from '@/lib/format';
 import { SERVICE_STATUS, SERVICE_TYPE, WARRANTY_TYPE } from '@/lib/labels';
 import { useAction, useDetail } from '@/lib/queries';
-import type { ServiceOrder } from '@/lib/types';
+import type { ServiceOrder, Totals } from '@/lib/types';
 import { colors, radius, spacing } from '@/theme';
 
 export default function ServiceOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const key = ['service-order', id];
   const q = useDetail<ServiceOrder>(key, `/service-orders/${id}`);
+  // Importe de los materiales calculado por el servidor (mismas reglas que las cotizaciones).
+  const materialLines = q.data ? materialsToLines(q.data.materials) : [];
+  const materialsTotal = useQuery({
+    queryKey: [...key, 'materials-total', JSON.stringify(materialLines)],
+    queryFn: () => api.post<{ totals: Totals }>('/quotes/preview', { items: materialLines }),
+    enabled: materialLines.length > 0,
+  });
   const invalidate = [key, ['service-orders'], ['customer'], ['sale']];
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -152,11 +161,36 @@ export default function ServiceOrderDetailScreen() {
         )}
       </Card>
 
-      <SectionTitle>Materiales</SectionTitle>
+      <SectionTitle
+        action={open ? <Button compact variant="ghost" icon="create-outline" title="Editar" onPress={() => router.push(`/service-orders/${id}/edit`)} /> : undefined}
+      >
+        Materiales y servicios utilizados
+      </SectionTitle>
       <Card>
-        {o.materials.length === 0 ? <Text variant="muted">Sin materiales registrados.</Text> : o.materials.map((m) => (
-          <Text key={m.id}>• {qty(m.quantity)} {m.unit} — {m.description}</Text>
+        {o.materials.length === 0 && <Text variant="muted">Sin materiales registrados. Agrégalos con “Editar”.</Text>}
+        {o.materials.map((m) => (
+          <Row key={m.id} style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <Text>{m.description}</Text>
+              <Text variant="small">
+                {qty(m.quantity)} {m.unit}
+                {m.unitPrice ? ` × ${money(m.unitPrice)}` : ' · sin precio'}
+              </Text>
+            </View>
+            {m.unitPrice && <Text variant="money">{money(Number(m.unitPrice) * Number(m.quantity))}</Text>}
+          </Row>
         ))}
+        {materialsTotal.data && (
+          <KeyValue label="Importe de materiales" value={money(materialsTotal.data.totals.total)} strong />
+        )}
+        {o.materials.some((m) => m.unitPrice) && (
+          <Button
+            title="Cobrar materiales"
+            icon="cash-outline"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/sales/new', params: { customerId: o.customer.id, serviceOrderId: id } })}
+          />
+        )}
       </Card>
 
       <SectionTitle>Evidencia fotográfica</SectionTitle>

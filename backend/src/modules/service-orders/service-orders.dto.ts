@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import {
   IsDateOnly,
+  IsMoney,
   IsQuantity,
   OptionalText,
   PaginationQueryDto,
@@ -49,6 +50,15 @@ export class MaterialInputDto {
 
   @ApiProperty({ example: '3' }) @IsQuantity() quantity: string;
   @ApiPropertyOptional({ example: 'metro' }) @OptionalText(30) unit?: string | null;
+
+  @ApiPropertyOptional({
+    example: '85.00',
+    description:
+      'Precio unitario. Si se omite y viene del catálogo, se usa el precio del catálogo.',
+  })
+  @IsOptional()
+  @IsMoney()
+  unitPrice?: string | null;
 }
 
 export class CreateServiceOrderDto {

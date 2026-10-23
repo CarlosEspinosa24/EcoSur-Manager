@@ -180,6 +180,8 @@ export interface Material {
   description: string;
   quantity: string;
   unit: string;
+  /** Precio unitario de referencia (copiado del catálogo); null si no se conoce. */
+  unitPrice: string | null;
 }
 
 export interface ServiceOrder extends ServiceOrderSummary {

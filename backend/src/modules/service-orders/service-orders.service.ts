@@ -339,6 +339,8 @@ export class ServiceOrdersService {
         description,
         quantity: m.quantity,
         unit: m.unit ?? item?.unit ?? 'pieza',
+        // Copia del precio al momento: cambios futuros del catálogo no alteran el registro.
+        unitPrice: m.unitPrice !== undefined ? m.unitPrice : (item?.salePrice.toFixed(2) ?? null),
       };
     });
   }

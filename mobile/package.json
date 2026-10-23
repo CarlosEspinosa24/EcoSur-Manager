@@ -1,5 +1,5 @@
 {
-  "name": "mobile",
+  "name": "ecosur-mobile",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -7,6 +7,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@react-native-community/datetimepicker": "9.2.1",
     "@tanstack/react-query": "^5.104.5",
+    "@types/jest": "30.0.0",
     "expo": "~58.0.17",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~58.0.7",
@@ -26,6 +27,8 @@
     "expo-symbols": "~58.0.4",
     "expo-system-ui": "~58.0.6",
     "expo-web-browser": "~58.0.6",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.12",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.90.0",
@@ -51,7 +54,15 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test": "jest",
+    "typecheck": "tsc --noEmit"
   },
-  "private": true
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "**/__tests__/**/*.test.ts?(x)"
+    ]
+  }
 }

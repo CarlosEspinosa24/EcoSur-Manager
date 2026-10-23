@@ -7,7 +7,7 @@ import { errorMessage, isApiError } from '@/lib/api';
 import { nullIfEmpty, optionalEmail, optionalText, zodResolver } from '@/lib/forms';
 import type { Customer } from '@/lib/types';
 
-const schema = z.object({
+export const customerSchema = z.object({
   name: z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres').max(150),
   phone: optionalText(30).refine((v) => !v || /^[\d\s()+-]{7,}$/.test(v), 'Teléfono inválido'),
   email: optionalEmail,
@@ -19,7 +19,7 @@ const schema = z.object({
   locationReferences: optionalText(500),
   notes: optionalText(2000),
 });
-export type CustomerFormValues = z.infer<typeof schema>;
+export type CustomerFormValues = z.infer<typeof customerSchema>;
 
 /** Convierte el formulario al cuerpo que espera la API ('' → null). */
 const toPayload = (v: CustomerFormValues) => ({
@@ -45,7 +45,7 @@ export function CustomerForm({
   onSubmit: (payload: ReturnType<typeof toPayload> & { allowDuplicate?: boolean }) => Promise<void>;
 }) {
   const { control, handleSubmit, formState } = useForm<CustomerFormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(customerSchema),
     defaultValues: {
       name: initial?.name ?? '',
       phone: initial?.phone ?? '',

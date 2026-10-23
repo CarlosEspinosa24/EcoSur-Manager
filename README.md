@@ -11,29 +11,34 @@ Aplicación móvil de gestión para un negocio de **venta e instalación de aire
 
 ## Inicio rápido (desarrollo)
 
-Requisitos: Node.js 24, Docker Desktop, Git y la app **Expo Go** en un teléfono Android.
+Requisitos: Node.js 24, Docker Desktop abierto, Git y la app **Expo Go** en el teléfono.
+
+**Primera vez** (PowerShell, desde la carpeta raíz del proyecto):
+
+```powershell
+Copy-Item backend\.env.example backend\.env   # luego edita JWT_ACCESS_SECRET
+Copy-Item mobile\.env.example mobile\.env     # deja EXPO_PUBLIC_API_URL=auto
+npm run setup                                 # instala todo, crea las tablas y datos base
+cd backend
+$env:ADMIN_EMAIL="tu@correo.com"; $env:ADMIN_NAME="Tu nombre"; $env:ADMIN_PASSWORD="ClaveSegura2026"; npm run admin:create
+cd ..
+```
+
+**Cada día** (desde la carpeta raíz):
 
 ```bash
-# 1. Base de datos (PostgreSQL en el puerto 5433)
-docker compose up -d
-
-# 2. API
-cd backend
-cp .env.example .env          # luego edita JWT_ACCESS_SECRET
-npm install
-npx prisma migrate deploy
-npm run db:seed               # configuración base (categorías, métodos de pago, folios)
-npm run db:seed:demo          # opcional: datos ficticios de demostración
-# crear el administrador (PowerShell):
-#   $env:ADMIN_EMAIL="tu@correo.com"; $env:ADMIN_NAME="Tu nombre"; $env:ADMIN_PASSWORD="ClaveSegura2026"; npm run admin:create
-npm run start:dev             # http://localhost:3000/api/v1  ·  Swagger: http://localhost:3000/api/docs
-
-# 3. App móvil
-cd ../mobile
-cp .env.example .env          # EXPO_PUBLIC_API_URL=http://<IP-de-tu-PC>:3000/api/v1
-npm install
-npx expo start                # escanea el QR con Expo Go
+npm run dev
 ```
+
+Levanta la base de datos, la API y Expo, y muestra el **código QR** y la dirección `exp://…` para Expo Go. Detecta sola la IP de tu PC: al cambiar de red Wi‑Fi no hay que editar nada. `Ctrl+C` detiene todo.
+
+| Comando (raíz) | Qué hace |
+|---|---|
+| `npm run dev` | Todo el entorno de desarrollo |
+| `npm run api` / `npm run app` | Solo la API / solo Expo |
+| `npm run db` / `npm run db:stop` | Encender / apagar PostgreSQL |
+| `npm test` | Todas las pruebas (backend + móvil) |
+| `npm run lint` | Lint de backend y móvil |
 
 Guía detallada: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 

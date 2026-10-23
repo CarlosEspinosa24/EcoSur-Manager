@@ -70,36 +70,62 @@ npm run start:dev
 
 ```bash
 cd mobile
-copy .env.example .env
+copy .env.example .env        # contiene EXPO_PUBLIC_API_URL=auto
+npm install
 ```
 
-En `mobile/.env` pon la IP de tu PC en la red Wi‑Fi (PowerShell: `ipconfig`, busca "Dirección IPv4" del adaptador Wi‑Fi):
+Con `EXPO_PUBLIC_API_URL=auto`, la app usa la misma IP desde la que Expo Go la cargó (la de tu PC) y el puerto 3000. **No hay que editar nada al cambiar de red Wi‑Fi.** Solo escribe una URL fija si usas un emulador (`http://10.0.2.2:3000/api/v1`) o un servidor publicado.
 
-```
-EXPO_PUBLIC_API_URL=http://192.168.1.50:3000/api/v1
-```
+## 5. Arranque diario: un solo comando
+
+Desde la **carpeta raíz** del proyecto (no desde `backend` ni `mobile`):
 
 ```bash
-npm install
-npx expo start
+npm run dev
 ```
 
-Escanea el código QR con **Expo Go**. El teléfono y la PC deben estar en la misma red.
+El script `scripts/dev.mjs`:
+
+1. levanta PostgreSQL con Docker;
+2. revisa que los puertos 3000 y 8081 estén libres;
+3. detecta la IP Wi‑Fi de la PC (ignora adaptadores virtuales de WSL, Hyper‑V o VirtualBox) y se la indica a Expo;
+4. muestra el **código QR** y la dirección `exp://IP:8081`;
+5. arranca la API y Expo juntos. `Ctrl+C` detiene ambos.
+
+Cómo abrir la app:
+
+- **Android**: en Expo Go toca **Scan QR code** (no uses la cámara del teléfono) o **Enter URL manually** y escribe la dirección `exp://…`.
+- **iPhone**: con Expo Go instalado, escanea el QR con la app Cámara y acepta el permiso de **red local**.
+- No la abras en el navegador: la versión web no está soportada (el navegador bloquea la API y no tiene almacenamiento seguro).
+
+Si la IP detectada no es la correcta (por ejemplo, con varias redes conectadas):
+
+```powershell
+$env:DEV_HOST="192.168.1.50"; npm run dev
+```
+
+### Al cambiar de red Wi‑Fi
+
+- No hay que tocar archivos: vuelve a ejecutar `npm run dev` y usa el QR nuevo.
+- Marca la red nueva como **Privada** en Windows (Configuración → Red e Internet → Wi‑Fi → tu red). La regla del firewall solo aplica en redes privadas.
+- Las redes de escuelas, oficinas o cafeterías suelen aislar los dispositivos entre sí; en ese caso usa el hotspot del teléfono.
 
 ### Si el teléfono no se conecta a la API
 
 1. Abre en el navegador del teléfono `http://<IP>:3000/api/v1/health`. Debe responder `{"status":"ok"}`.
 2. Si no responde, el **Firewall de Windows** está bloqueando el puerto. En PowerShell **como administrador**:
    ```powershell
-   New-NetFirewallRule -DisplayName "EcoSur API dev" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+   New-NetFirewallRule -DisplayName "EcoSur dev" -Direction Inbound -Protocol TCP -LocalPort 3000,8081 -Action Allow -Profile Private
    ```
    y verifica que tu red Wi‑Fi esté marcada como **Privada**.
-3. Redes de oficina/escuela a veces aíslan dispositivos; prueba con el hotspot del teléfono o `npx expo start --tunnel` (el túnel es para Metro; la API seguiría necesitando ser alcanzable).
-4. Después de cambiar `.env`, reinicia Expo con `npx expo start -c`.
+3. Si la red aísla los dispositivos, usa el hotspot del teléfono.
+4. Si cambiaste `mobile/.env`, vuelve a ejecutar `npm run dev` (limpia la caché de Expo automáticamente).
 
-## 5. Verificar todo
+## 6. Verificar todo
+
+Desde la carpeta raíz:
 
 ```bash
-cd backend && npm run lint && npm test && npm run test:e2e
-cd ../mobile && npx tsc --noEmit && npx expo lint && npm test
+npm run lint
+npm test
 ```

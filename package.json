@@ -1,0 +1,19 @@
+{
+  "name": "ecosur-manager",
+  "private": true,
+  "description": "EcoSur Manager: comandos para trabajar con todo el proyecto desde la raíz",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "api": "npm --prefix backend run start:dev",
+    "app": "npm --prefix mobile run start -- --clear",
+    "db": "docker compose up -d",
+    "db:stop": "docker compose stop",
+    "setup": "npm install && npm --prefix backend install && npm --prefix mobile install && docker compose up -d && npm --prefix backend run prisma:deploy && npm --prefix backend run db:seed",
+    "test": "npm --prefix backend test && npm --prefix backend run test:e2e && npm --prefix mobile test",
+    "lint": "npm --prefix backend run lint && npm --prefix mobile run lint"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

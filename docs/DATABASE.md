@@ -1,0 +1,114 @@
+# Base de datos
+
+PostgreSQL 17 administrado con Prisma 7. Esquema: [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma).
+
+## Migraciones
+
+| Migración | Contenido |
+|---|---|
+| `20261023184301_init` | Todas las tablas, enums, llaves foráneas e índices |
+| `20261023184329_check_constraints` | Restricciones `CHECK` (importes no negativos, saldo = total − pagado, descuento ≤ subtotal, fechas de garantía ordenadas, configuración única…) |
+
+Comandos (en `backend/`):
+
+```bash
+npx prisma migrate dev --name <cambio>   # desarrollo: crea y aplica una migración nueva
+npx prisma migrate deploy                # producción/pruebas: aplica pendientes (no borra datos)
+npx prisma studio                        # explorador visual de datos
+```
+
+> `prisma migrate reset` **borra todos los datos**. Úsalo solo en desarrollo y sabiendo lo que haces.
+
+## Convenciones
+
+- IDs UUID v4. Tablas y columnas en `snake_case`.
+- Dinero `numeric(12,2)`, cantidades `numeric(12,3)`, tasas `numeric(7,4)` (0.1600 = 16 %).
+- Instantes `timestamptz` (UTC); fechas sin hora `date`.
+- Los documentos guardan **snapshots**: renglones copiados y, al emitir, datos del cliente (`customer_snapshot`) y del negocio (`business_snapshot`).
+
+## Diagrama entidad‑relación
+
+```mermaid
+erDiagram
+  users ||--o{ refresh_tokens : "tiene"
+  users ||--o{ audit_logs : "realiza"
+
+  customers ||--o{ quotes : ""
+  customers ||--o{ sales : ""
+  customers ||--o{ payments : ""
+  customers ||--o{ service_orders : ""
+  customers ||--o{ warranties : ""
+
+  categories ||--o{ catalog_items : "agrupa"
+  catalog_items ||--o{ quote_items : "origen (opcional)"
+  catalog_items ||--o{ sale_items : "origen (opcional)"
+  catalog_items ||--o{ warranties : ""
+  catalog_items ||--o{ service_order_materials : ""
+
+  quotes ||--|{ quote_items : "conceptos"
+  quotes ||--o| sales : "se convierte en (única)"
+  quotes ||--o{ quotes : "duplicada de"
+
+  sales ||--|{ sale_items : "conceptos"
+  sales ||--o{ payments : "abonos"
+  sales ||--o{ service_orders : ""
+  sales ||--o{ warranties : ""
+  sale_items ||--o{ warranties : ""
+  payment_methods ||--o{ payments : ""
+
+  service_orders ||--o{ service_order_materials : "materiales"
+  service_orders ||--o{ service_order_photos : "evidencias"
+  service_orders ||--o{ warranties : ""
+  service_orders ||--o{ warranty_claims : ""
+
+  warranties ||--o{ warranty_claims : "incidencias"
+
+  quotes {
+    uuid id PK
+    text folio UK
+    enum status "DRAFT SENT ACCEPTED REJECTED EXPIRED CANCELLED"
+    date valid_until
+    numeric total
+    jsonb customer_snapshot
+  }
+  sales {
+    uuid id PK
+    text folio UK
+    uuid quote_id UK "nullable"
+    text client_request_id UK "idempotencia"
+    enum payment_status "PENDING PARTIAL PAID"
+    numeric total
+    numeric amount_paid
+    numeric balance
+  }
+  payments {
+    uuid id PK
+    text folio UK
+    numeric amount
+    enum status "VALID CANCELLED"
+    text client_request_id UK
+  }
+  warranties {
+    uuid id PK
+    enum type "MANUFACTURER WORKMANSHIP"
+    date start_date
+    date end_date "nullable"
+    enum status "ACTIVE VOID"
+  }
+```
+
+Tablas de configuración sin relaciones: `business_settings` (fila única id=1), `tax_rates`, `folio_formats`, `folio_counters`.
+
+## Índices principales
+
+- Búsquedas: `customers(name)`, `customers(phone_normalized)`, `customers(email)`, `catalog_items(name)`.
+- Listas por estado/fecha: `quotes(status, valid_until)`, `sales(sale_date)`, `sales(status, payment_status)`, `payments(status, paid_at)`, `service_orders(status, scheduled_at)`, `warranties(status, end_date)`.
+- Llaves foráneas indexadas en todas las tablas hijas; `audit_logs(entity_type, entity_id)`.
+
+## Respaldos
+
+Ver [DEPLOYMENT.md](DEPLOYMENT.md#respaldos-y-restauración). En desarrollo:
+
+```bash
+DATABASE_URL="postgresql://ecosur:ecosur_dev_password@localhost:5433/ecosur_dev" ./scripts/backup-db.sh
+```

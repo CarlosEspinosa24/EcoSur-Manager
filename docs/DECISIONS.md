@@ -1,0 +1,32 @@
+# Registro de decisiones técnicas
+
+Formato: decisión · motivo · alternativas consideradas.
+
+| # | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| 1 | 2026-10-23 | **Monorepo** con `backend/`, `mobile/`, `docs/`, cada app con su propio `package.json` (sin workspaces) | Simplicidad; Metro y Nest no comparten dependencias y evitamos problemas de resolución |
+| 2 | 2026-10-23 | **PostgreSQL 17 en Docker**, puerto **5433** | No había PostgreSQL instalado; el 5432 lo ocupa otro contenedor del usuario (`container-postgres`), que no se tocó |
+| 3 | 2026-10-23 | **Prisma 7.10.1** (no 8) | La etiqueta `latest` de npm apuntaba a `8.0.0-rc` (versión candidata); se usó la última estable |
+| 4 | 2026-10-23 | **NestJS 12 con ESM y Vitest** (lo que genera el CLI actual) | Estándar actual del framework; imports con extensión `.js` |
+| 5 | 2026-10-23 | **ESLint** en lugar de oxlint (default de Nest 12) | Requisito del proyecto |
+| 6 | 2026-10-23 | **JWT de acceso (15 min) + refresh token opaco (30 días) rotado**, guardado como hash SHA‑256 con detección de reutilización | Sesiones largas en el teléfono sin exponer tokens de larga vida; revocables desde el servidor |
+| 7 | 2026-10-23 | **Argon2id** para contraseñas | Recomendación OWASP; funciona en Windows y Linux sin compilar |
+| 8 | 2026-10-23 | **Sin registro público; administradores por CLI** (`admin:create`, `admin:reset-password`) | Requisito de bloqueo de registros públicos. La recuperación requiere acceso al servidor (no hay servicio de correo configurado) |
+| 9 | 2026-10-23 | **Dinero como `Decimal(12,2)` y texto en JSON**; redondeo half‑up por renglón | Evita errores de punto flotante; regla comercial común |
+| 10 | 2026-10-23 | **Impuesto por renglón** elegido de tasas configuradas (`taxRateId`; omitido = predeterminado; `null` = exento) | Permite mezclar conceptos con y sin impuesto sin suponer tasas |
+| 11 | 2026-10-23 | **Descuento por renglón** (porcentaje o monto), sin descuento global | Simplicidad y trazabilidad; un descuento global se puede aplicar renglón por renglón |
+| 12 | 2026-10-23 | **Folio asignado al crear** (incluso borradores): `PREFIJO-AÑO-NNNN` por tipo y año | Referencia legible desde el primer momento; contador atómico |
+| 13 | 2026-10-23 | **Vencimiento de cotizaciones "perezoso"** (al consultar) | No depende de tareas programadas; resultado siempre correcto |
+| 14 | 2026-10-23 | **Venta desde cotización solo si está aceptada**; `quote_id` único (una conversión por cotización, aun si la venta se cancela) | Requisito de no duplicar; para revender se duplica la cotización |
+| 15 | 2026-10-23 | **Cancelar una venta exige cancelar antes sus pagos** | Operaciones auditables sin borrar movimientos |
+| 16 | 2026-10-23 | **Saldo recalculado desde la suma de pagos válidos** en cada cambio, con `SELECT … FOR UPDATE` | Evita deriva acumulada y sobrepagos concurrentes |
+| 17 | 2026-10-23 | **PDF generados en el backend con PDFKit**, bajo demanda, con fuente **DejaVu Sans incrustada** | Mismo resultado en cualquier teléfono; acceso controlado; Unicode completo (≥, ℃, →) |
+| 18 | 2026-10-23 | **Estado de garantía calculado** (vigente / por vencer / vencida / sin fecha / anulada) | Nunca queda desactualizado |
+| 19 | 2026-10-23 | **Archivos (logo, fotos) en disco privado** servidos por endpoints autenticados, tipo validado por firma de bytes | Sin URLs públicas para datos personales. En producción: volumen persistente con respaldo |
+| 20 | 2026-10-23 | **Pruebas de integración no destructivas** (`migrate deploy` + datos únicos por corrida) | Prisma bloquea `migrate reset` invocado por un agente de IA sin consentimiento; además es más robusto |
+| 21 | 2026-10-23 | **Expo SDK 58 + Expo Router**, rutas protegidas con `Stack.Protected` | Versión actual del template; API recomendada en SDK 58 |
+| 22 | 2026-10-23 | **React Query** (estado del servidor) + **Zustand** (sesión) | Proporcional al tamaño del proyecto; caché, reintentos y estados de carga resueltos |
+| 23 | 2026-10-23 | **Adaptador Zod propio** para React Hook Form en vez de `@hookform/resolvers` | v6 de esa librería tenía conflictos de dependencias opcionales; el adaptador son 15 líneas |
+| 24 | 2026-10-23 | **Vista previa de totales calculada por el servidor** (`POST /quotes/preview`) | No duplicar reglas de cálculo en la app |
+| 25 | 2026-10-23 | **Solo tema claro** en la app | Alcance del MVP; contraste AA verificado en la paleta |
+| 26 | 2026-10-23 | **Sin control de inventario** en el MVP | Era opcional; no se inventan existencias. Queda como mejora futura |

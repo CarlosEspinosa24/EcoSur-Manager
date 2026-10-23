@@ -1,0 +1,112 @@
+### Colección para probar la API con la extensión "REST Client" de VS Code
+### (botón "Send Request" sobre cada bloque). Ajusta las variables.
+
+@base = http://localhost:3000/api/v1
+@email = admin@ecosur.local
+@password = CAMBIA_POR_TU_CONTRASEÑA
+
+### Salud
+GET {{base}}/health
+
+### Iniciar sesión
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+###
+@token = {{login.response.body.accessToken}}
+@refresh = {{login.response.body.refreshToken}}
+
+### Usuario actual
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### Renovar sesión
+POST {{base}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh}}" }
+
+### Dashboard del mes
+GET {{base}}/dashboard
+Authorization: Bearer {{token}}
+
+### Crear cliente
+# @name customer
+POST {{base}}/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Cliente de prueba", "phone": "33 5555 0000", "city": "Guadalajara" }
+
+###
+@customerId = {{customer.response.body.id}}
+
+### Métodos de pago
+# @name methods
+GET {{base}}/settings/payment-methods
+Authorization: Bearer {{token}}
+
+### Vista previa de importes
+POST {{base}}/quotes/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "items": [ { "itemType": "SERVICE", "description": "Instalación", "quantity": "1", "unitPrice": "2500", "taxRateId": null } ] }
+
+### Crear cotización
+# @name quote
+POST {{base}}/quotes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "items": [
+    { "itemType": "PRODUCT", "description": "Minisplit 1 ton", "quantity": "1", "unitPrice": "10000", "taxRateId": null },
+    { "itemType": "SERVICE", "description": "Instalación", "quantity": "1", "unitPrice": "2500", "discountType": "PERCENT", "discountValue": "10", "taxRateId": null }
+  ]
+}
+
+###
+@quoteId = {{quote.response.body.id}}
+
+### Emitir
+POST {{base}}/quotes/{{quoteId}}/issue
+Authorization: Bearer {{token}}
+
+### Aceptar
+POST {{base}}/quotes/{{quoteId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "ACCEPTED" }
+
+### Convertir en venta (repetirlo devuelve la misma venta)
+# @name sale
+POST {{base}}/sales/from-quote/{{quoteId}}
+Authorization: Bearer {{token}}
+
+###
+@saleId = {{sale.response.body.id}}
+
+### Registrar anticipo (cambia clientRequestId para cada pago nuevo)
+POST {{base}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "saleId": "{{saleId}}", "amount": "5000", "paymentMethodId": "{{methods.response.body.0.id}}", "clientRequestId": "{{$guid}}" }
+
+### PDF de la nota de venta
+GET {{base}}/sales/{{saleId}}/pdf
+Authorization: Bearer {{token}}
+
+### Reporte de ventas en CSV
+GET {{base}}/reports/sales?format=csv
+Authorization: Bearer {{token}}
+
+### Búsqueda global
+GET {{base}}/search?q=prueba
+Authorization: Bearer {{token}}

@@ -127,9 +127,9 @@ export class SalesService {
             amountPaid: 0,
             balance: quote.total,
             paymentStatus: paymentStatusFor(quote.total, 0),
-            customerSnapshot: (quote.customerSnapshot ?? {
+            customerSnapshot: quote.customerSnapshot ?? {
               ...customerSnapshot(quote.customer),
-            }),
+            },
             businessSnapshot: { ...(await this.settings.snapshot(tx)) },
             items: { create: copyStoredLines(quote.items) },
           },

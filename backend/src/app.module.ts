@@ -10,6 +10,9 @@ import { CustomersModule } from './modules/customers/customers.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { SalesModule } from './modules/sales/sales.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { ServiceOrdersModule } from './modules/service-orders/service-orders.module.js';
+import { WarrantiesModule } from './modules/warranties/warranties.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { SharedModule } from './modules/shared/shared.module.js';
@@ -34,6 +37,9 @@ import { PrismaModule } from './prisma/prisma.module.js';
     QuotesModule,
     DocumentsModule,
     SalesModule,
+    ServiceOrdersModule,
+    WarrantiesModule,
+    ReportsModule,
   ],
   controllers: [HealthController],
   providers: [

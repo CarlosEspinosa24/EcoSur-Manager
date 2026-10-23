@@ -5,6 +5,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { validateEnv } from './config/env.validation.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CustomersModule } from './modules/customers/customers.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { SharedModule } from './modules/shared/shared.module.js';
@@ -15,11 +17,17 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv, cache: true }),
     // Límite general: 300 solicitudes por minuto por IP. Login y otras rutas sensibles
     // tienen límites más estrictos con @Throttle.
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 300 }],
+      // Solo las pruebas automatizadas lo desactivan (test/setup-env.ts).
+      skipIf: () => process.env.THROTTLE_DISABLED === 'true',
+    }),
     PrismaModule,
     SharedModule,
     AuthModule,
     SettingsModule,
+    CustomersModule,
+    CatalogModule,
   ],
   controllers: [HealthController],
   providers: [

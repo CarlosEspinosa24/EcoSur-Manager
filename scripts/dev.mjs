@@ -52,7 +52,10 @@ if (db.status !== 0) {
 // 2. Puertos libres
 for (const [port, what] of [[API_PORT, 'la API'], [EXPO_PORT, 'Expo']]) {
   if (await portInUse(port)) {
-    console.error(`\n✖ El puerto ${port} (${what}) ya está en uso. Cierra la otra terminal donde lo arrancaste e inténtalo de nuevo.`);
+    console.error(
+      `\n✖ El puerto ${port} (${what}) ya está en uso: quedó un servidor abierto de antes.\n` +
+        '  Ejecuta  npm run stop  y luego  npm run dev  otra vez.',
+    );
     process.exit(1);
   }
 }

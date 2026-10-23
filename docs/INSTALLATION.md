@@ -92,6 +92,8 @@ El script `scripts/dev.mjs`:
 4. muestra el **código QR** y la dirección `exp://IP:8081`;
 5. arranca la API y Expo juntos. `Ctrl+C` detiene ambos.
 
+Si aparece "El puerto 3000 (o 8081) ya está en uso", quedó un servidor abierto de antes (por ejemplo, cerraste la terminal sin `Ctrl+C`). Ejecuta `npm run stop` y luego `npm run dev`.
+
 Cómo abrir la app:
 
 - **Android**: en Expo Go toca **Scan QR code** (no uses la cámara del teléfono) o **Enter URL manually** y escribe la dirección `exp://…`.

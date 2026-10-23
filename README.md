@@ -35,6 +35,7 @@ Levanta la base de datos, la API y Expo, y muestra el **código QR** y la direcc
 | Comando (raíz) | Qué hace |
 |---|---|
 | `npm run dev` | Todo el entorno de desarrollo |
+| `npm run stop` | Cierra servidores que hayan quedado abiertos (puertos 3000 y 8081) |
 | `npm run api` / `npm run app` | Solo la API / solo Expo |
 | `npm run db` / `npm run db:stop` | Encender / apagar PostgreSQL |
 | `npm test` | Todas las pruebas (backend + móvil) |

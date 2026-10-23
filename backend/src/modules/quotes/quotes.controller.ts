@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../../common/decorators/auth.decorators.js';
 import { CurrentUser } from '../../common/decorators/auth.decorators.js';
@@ -7,6 +17,7 @@ import {
   ChangeQuoteStatusDto,
   CreateQuoteDto,
   ListQuotesQueryDto,
+  PreviewLinesDto,
   UpdateQuoteDto,
 } from './quotes.dto.js';
 import { QuotesService } from './quotes.service.js';
@@ -20,6 +31,13 @@ export class QuotesController {
   @Get()
   list(@Query() q: ListQuotesQueryDto) {
     return this.quotes.list(q);
+  }
+
+  @Post('preview')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Calcula importes de conceptos sin guardar (vista previa)' })
+  preview(@Body() dto: PreviewLinesDto) {
+    return this.quotes.preview(dto.items);
   }
 
   @Get(':id')

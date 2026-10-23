@@ -85,3 +85,13 @@ export class ListQuotesQueryDto extends PaginationQueryDto {
   @IsDateOnly()
   to?: string;
 }
+
+/** Vista previa de importes (no guarda nada). */
+export class PreviewLinesDto {
+  @ApiProperty({ type: [LineItemInputDto] })
+  @IsArray()
+  @ArrayMaxSize(MAX_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => LineItemInputDto)
+  items: LineItemInputDto[];
+}

@@ -11,7 +11,7 @@ import {
 } from '../../common/dates/business-time.js';
 import { AuditService } from '../shared/audit.service.js';
 import { FolioService } from '../shared/folio.service.js';
-import { buildLines, BuiltLine, copyStoredLines } from '../shared/line-items.js';
+import { buildLines, BuiltLine, copyStoredLines, LineItemInputDto } from '../shared/line-items.js';
 import { customerSnapshot } from '../shared/snapshots.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { CreateQuoteDto, ListQuotesQueryDto, UpdateQuoteDto } from './quotes.dto.js';
@@ -100,6 +100,14 @@ export class QuotesService {
 
   history(id: string) {
     return this.audit.history('Quote', id);
+  }
+
+  /**
+   * Calcula importes con las mismas reglas que al guardar, sin escribir nada.
+   * Así la app muestra totales en vivo sin duplicar la lógica de cálculo.
+   */
+  preview(items: LineItemInputDto[]) {
+    return this.prisma.$transaction((tx) => buildLines(tx, items));
   }
 
   async create(dto: CreateQuoteDto, userId: string) {

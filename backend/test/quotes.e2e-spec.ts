@@ -167,6 +167,30 @@ describe('Cotizaciones y PDF (e2e)', () => {
     ]);
   });
 
+  it('calcula una vista previa sin guardar', async () => {
+    const before = await ctx.prisma.quote.count();
+    const res = await ctx.api
+      .post('/quotes/preview', {
+        items: [
+          {
+            itemType: 'SERVICE',
+            description: 'Visita',
+            quantity: '2',
+            unitPrice: '350',
+            taxRateId: taxId,
+          },
+        ],
+      })
+      .expect(200);
+    expect(res.body.totals).toEqual({
+      subtotal: '700.00',
+      discountTotal: '0.00',
+      taxTotal: '112.00',
+      total: '812.00',
+    });
+    expect(await ctx.prisma.quote.count()).toBe(before);
+  });
+
   it('no permite emitir una cotización vacía', async () => {
     const q = await ctx.api.post('/quotes', { customerId }).expect(201);
     const res = await ctx.api.post(`/quotes/${q.body.id}/issue`).expect(400);

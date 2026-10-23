@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+# Builds
+dist/
+build/
+.expo/
+web-build/
+*.apk
+*.aab
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+# Archivos subidos / generados en ejecución
+backend/storage/
+# Logs y SO
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+*.tsbuildinfo

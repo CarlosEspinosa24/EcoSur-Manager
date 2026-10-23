@@ -1,0 +1,394 @@
+import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { useState } from 'react';
+import type { Control, FieldValues, Path } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
+import {
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Switch,
+  TextInput,
+  TextInputProps,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { dateOnly, dateTime, toDateString } from '@/lib/format';
+import { colors, font, radius, spacing, TOUCH } from '@/theme';
+import { Button, IconButton, Row, Text } from './primitives';
+
+// ---------- Campo de texto ----------
+
+interface TextFieldProps extends TextInputProps {
+  label: string;
+  error?: string;
+  hint?: string;
+  required?: boolean;
+}
+
+export function TextField({ label, error, hint, required, style, multiline, ...props }: TextFieldProps) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Text variant="label">
+        {label}
+        {required ? ' *' : ''}
+      </Text>
+      <TextInput
+        placeholderTextColor={colors.textSoft}
+        accessibilityLabel={label}
+        multiline={multiline}
+        style={[
+          styles.input,
+          multiline && { minHeight: 88, textAlignVertical: 'top', paddingTop: spacing.md },
+          error ? { borderColor: colors.danger } : null,
+          style,
+        ]}
+        {...props}
+      />
+      {error ? (
+        <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>
+      ) : hint ? (
+        <Text variant="small">{hint}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** TextField conectado a React Hook Form. */
+export function FormText<T extends FieldValues>({
+  control,
+  name,
+  ...props
+}: Omit<TextFieldProps, 'value' | 'onChangeText'> & { control: Control<T>; name: Path<T> }) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <TextField
+          {...props}
+          value={(field.value as string | undefined) ?? ''}
+          onChangeText={field.onChange}
+          onBlur={field.onBlur}
+          error={fieldState.error?.message}
+        />
+      )}
+    />
+  );
+}
+
+// ---------- Selección ----------
+
+export interface Option<V extends string = string> {
+  value: V;
+  label: string;
+  hint?: string;
+}
+
+/** Control segmentado para pocas opciones (2 a 4). */
+export function Segmented<V extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label?: string;
+  options: Option<V>[];
+  value: V;
+  onChange: (v: V) => void;
+}) {
+  return (
+    <View style={{ gap: 4 }}>
+      {label && <Text variant="label">{label}</Text>}
+      <View style={styles.segmented}>
+        {options.map((o) => {
+          const active = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => onChange(o.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+              style={[styles.segment, active && { backgroundColor: colors.brand }]}
+            >
+              <Text style={{ color: active ? colors.white : colors.text, fontWeight: '600', fontSize: font.sm }}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Lista desplegable en pantalla completa (cómoda en teléfonos). */
+export function SelectField<V extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  placeholder = 'Seleccionar',
+  error,
+  required,
+}: {
+  label: string;
+  options: Option<V>[];
+  value: V | null | undefined;
+  onChange: (v: V) => void;
+  placeholder?: string;
+  error?: string;
+  required?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((o) => o.value === value);
+  return (
+    <View style={{ gap: 4 }}>
+      <Text variant="label">
+        {label}
+        {required ? ' *' : ''}
+      </Text>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+        style={[styles.input, styles.selector, error ? { borderColor: colors.danger } : null]}
+      >
+        <Text style={{ color: selected ? colors.text : colors.textSoft, flex: 1 }}>{selected?.label ?? placeholder}</Text>
+        <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
+      </Pressable>
+      {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+      <PickerModal
+        visible={open}
+        title={label}
+        onClose={() => setOpen(false)}
+        data={options}
+        keyOf={(o) => o.value}
+        renderItem={(o) => (
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ flex: 1 }}>
+              <Text>{o.label}</Text>
+              {o.hint && <Text variant="small">{o.hint}</Text>}
+            </View>
+            {o.value === value && <Ionicons name="checkmark" size={20} color={colors.brand} />}
+          </Row>
+        )}
+        onSelect={(o) => {
+          onChange(o.value);
+          setOpen(false);
+        }}
+      />
+    </View>
+  );
+}
+
+/** Modal genérico con lista y búsqueda opcional (para elegir clientes, productos, etc.). */
+export function PickerModal<T>({
+  visible,
+  title,
+  onClose,
+  data,
+  keyOf,
+  renderItem,
+  onSelect,
+  search,
+  onSearch,
+  footer,
+  empty,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  data: T[];
+  keyOf: (item: T) => string;
+  renderItem: (item: T) => React.ReactNode;
+  onSelect: (item: T) => void;
+  search?: string;
+  onSearch?: (q: string) => void;
+  footer?: React.ReactNode;
+  empty?: React.ReactNode;
+}) {
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Row style={{ padding: spacing.md, justifyContent: 'space-between' }}>
+          <Text variant="subtitle">{title}</Text>
+          <IconButton icon="close" label="Cerrar" onPress={onClose} />
+        </Row>
+        {onSearch && (
+          <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+            <SearchBar value={search ?? ''} onChangeText={onSearch} autoFocus />
+          </View>
+        )}
+        <FlatList
+          data={data}
+          keyExtractor={keyOf}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={empty ? <View style={{ padding: spacing.xl }}>{empty}</View> : undefined}
+          ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
+          renderItem={({ item }) => (
+            <Pressable
+              onPress={() => onSelect(item)}
+              style={({ pressed }) => [styles.pickerItem, pressed && { backgroundColor: colors.brandSoft }]}
+              accessibilityRole="button"
+            >
+              {renderItem(item)}
+            </Pressable>
+          )}
+        />
+        {footer && <View style={{ padding: spacing.lg }}>{footer}</View>}
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+export function SearchBar(props: TextInputProps) {
+  return (
+    <View style={[styles.input, styles.selector, { gap: spacing.sm }]}>
+      <Ionicons name="search" size={18} color={colors.textMuted} />
+      <TextInput
+        placeholder="Buscar…"
+        placeholderTextColor={colors.textSoft}
+        returnKeyType="search"
+        accessibilityLabel="Buscar"
+        style={{ flex: 1, fontSize: font.md, color: colors.text, paddingVertical: 0 }}
+        {...props}
+      />
+      {props.value ? (
+        <Pressable onPress={() => props.onChangeText?.('')} accessibilityLabel="Limpiar búsqueda" hitSlop={8}>
+          <Ionicons name="close-circle" size={18} color={colors.textSoft} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- Fechas ----------
+
+/**
+ * Campo de fecha. `mode="date"` trabaja con 'AAAA-MM-DD'; `mode="datetime"` con ISO 8601 (UTC).
+ * En Android se usa el diálogo nativo (fecha y luego hora).
+ */
+export function DateField({
+  label,
+  value,
+  onChange,
+  mode = 'date',
+  error,
+  required,
+  clearable,
+}: {
+  label: string;
+  value: string | null | undefined;
+  onChange: (v: string | null) => void;
+  mode?: 'date' | 'datetime';
+  error?: string;
+  required?: boolean;
+  clearable?: boolean;
+}) {
+  const [iosOpen, setIosOpen] = useState(false);
+  const current = value ? (mode === 'date' ? new Date(`${value}T12:00:00`) : new Date(value)) : new Date();
+
+  const emit = (d: Date) => onChange(mode === 'date' ? toDateString(d) : d.toISOString());
+
+  const open = () => {
+    if (Platform.OS !== 'android') return setIosOpen(true);
+    DateTimePickerAndroid.open({
+      value: current,
+      mode: 'date',
+      onChange: (event, picked) => {
+        if (event.type !== 'set' || !picked) return;
+        if (mode === 'date') return emit(picked);
+        DateTimePickerAndroid.open({
+          value: current,
+          mode: 'time',
+          is24Hour: false,
+          onChange: (e2, time) => {
+            if (e2.type !== 'set' || !time) return;
+            const d = new Date(picked);
+            d.setHours(time.getHours(), time.getMinutes(), 0, 0);
+            emit(d);
+          },
+        });
+      },
+    });
+  };
+
+  return (
+    <View style={{ gap: 4 }}>
+      <Text variant="label">
+        {label}
+        {required ? ' *' : ''}
+      </Text>
+      <Row>
+        <Pressable
+          onPress={open}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${value ? 'cambiar' : 'elegir'} fecha`}
+          style={[styles.input, styles.selector, { flex: 1 }, error ? { borderColor: colors.danger } : null]}
+        >
+          <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />
+          <Text style={{ flex: 1, marginLeft: spacing.sm, color: value ? colors.text : colors.textSoft }}>
+            {value ? (mode === 'date' ? dateOnly(value) : dateTime(value)) : 'Elegir fecha'}
+          </Text>
+        </Pressable>
+        {clearable && value ? <IconButton icon="close" label="Quitar fecha" onPress={() => onChange(null)} /> : null}
+      </Row>
+      {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+      {iosOpen && (
+        <View>
+          <DateTimePicker
+            value={current}
+            mode={mode === 'date' ? 'date' : 'datetime'}
+            display="inline"
+            onChange={(_, d) => d && emit(d)}
+          />
+          <Button title="Listo" onPress={() => setIosOpen(false)} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function SwitchRow({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', minHeight: TOUCH }}>
+      <View style={{ flex: 1 }}>
+        <Text>{label}</Text>
+        {hint && <Text variant="small">{hint}</Text>}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: colors.brand, false: colors.border }}
+        thumbColor={colors.white}
+        accessibilityLabel={label}
+      />
+    </Row>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: {
+    minHeight: TOUCH,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    fontSize: font.md,
+    color: colors.text,
+  },
+  selector: { flexDirection: 'row', alignItems: 'center' },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: colors.neutralSoft,
+    borderRadius: radius.md,
+    padding: 3,
+    gap: 3,
+  },
+  segment: { flex: 1, minHeight: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  pickerItem: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: TOUCH, justifyContent: 'center', backgroundColor: colors.surface },
+});

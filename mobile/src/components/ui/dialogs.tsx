@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { colors, radius, spacing } from '@/theme';
+import { TextField } from './fields';
+import { Button, Row, Text } from './primitives';
+
+/** Confirmación nativa que devuelve una promesa. */
+export function confirm(title: string, message: string, confirmText = 'Confirmar', destructive = false) {
+  return new Promise<boolean>((resolve) => {
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: 'Volver', style: 'cancel', onPress: () => resolve(false) },
+        { text: confirmText, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
+
+export const showError = (message: string) => Alert.alert('No se pudo completar', message);
+export const showInfo = (title: string, message: string) => Alert.alert(title, message);
+
+type PromptProps = {
+  visible: boolean;
+  title: string;
+  message?: string;
+  label: string;
+  confirmText?: string;
+  destructive?: boolean;
+  loading?: boolean;
+  minLength?: number;
+  onCancel: () => void;
+  onConfirm: (text: string) => void;
+};
+
+/**
+ * Diálogo que pide un texto obligatorio (motivo de cancelación, trabajo realizado...).
+ * El contenido se monta solo al abrirse, así cada apertura empieza con el campo vacío.
+ */
+export function TextPromptDialog(props: PromptProps) {
+  return props.visible ? <PromptBody {...props} /> : null;
+}
+
+function PromptBody({
+  title,
+  message,
+  label,
+  confirmText = 'Confirmar',
+  destructive,
+  loading,
+  minLength = 3,
+  onCancel,
+  onConfirm,
+}: PromptProps) {
+  const [text, setText] = useState('');
+  const valid = text.trim().length >= minLength;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+        <View style={styles.sheet}>
+          <Text variant="subtitle">{title}</Text>
+          {message && <Text variant="muted">{message}</Text>}
+          <TextField label={label} value={text} onChangeText={setText} multiline autoFocus required />
+          <Row style={{ justifyContent: 'flex-end' }}>
+            <Button title="Volver" variant="ghost" onPress={onCancel} compact />
+            <Button
+              title={confirmText}
+              variant={destructive ? 'danger' : 'primary'}
+              disabled={!valid}
+              loading={loading}
+              onPress={() => onConfirm(text.trim())}
+              compact
+            />
+          </Row>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: spacing.lg },
+  sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
+});

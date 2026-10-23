@@ -1,0 +1,222 @@
+import * as ImagePicker from 'expo-image-picker';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { AuthImage, imageForm } from '@/components/domain/AuthImage';
+import { DocumentActions } from '@/components/domain/DocumentActions';
+import { HistoryList } from '@/components/domain/HistoryList';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  confirm,
+  DateField,
+  ErrorState,
+  IconButton,
+  KeyValue,
+  ListItem,
+  Loading,
+  Row,
+  Screen,
+  SectionTitle,
+  Text,
+  TextPromptDialog,
+} from '@/components/ui';
+import { api, ApiError, errorMessage } from '@/lib/api';
+import { dateOnly, dateTime, qty } from '@/lib/format';
+import { SERVICE_STATUS, SERVICE_TYPE, WARRANTY_TYPE } from '@/lib/labels';
+import { useAction, useDetail } from '@/lib/queries';
+import type { ServiceOrder } from '@/lib/types';
+import { colors, radius, spacing } from '@/theme';
+
+export default function ServiceOrderDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const key = ['service-order', id];
+  const q = useDetail<ServiceOrder>(key, `/service-orders/${id}`);
+  const invalidate = [key, ['service-orders'], ['customer'], ['sale']];
+
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [newDate, setNewDate] = useState<string | null>(null);
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+
+  const schedule = useAction((scheduledAt: string) => api.post(`/service-orders/${id}/schedule`, { scheduledAt }), {
+    invalidate,
+    onSuccess: () => setScheduleOpen(false),
+  });
+  const start = useAction(() => api.post(`/service-orders/${id}/start`), { invalidate });
+  // El servidor exige confirm: true; la app solo lo envía tras la confirmación explícita del usuario.
+  const complete = useAction((workPerformed: string) => api.post(`/service-orders/${id}/complete`, { confirm: true, workPerformed }), {
+    invalidate,
+    onSuccess: () => setCompleteOpen(false),
+  });
+  const cancel = useAction((reason: string) => api.post(`/service-orders/${id}/cancel`, { reason }), {
+    invalidate,
+    onSuccess: () => setCancelOpen(false),
+  });
+  const addPhoto = useAction(
+    async (source: 'camera' | 'library') => {
+      if (source === 'camera') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) throw new ApiError(0, 'PERMISSION_DENIED', 'Se necesita permiso de cámara para tomar fotos.');
+      }
+      const res =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync({ quality: 0.6 })
+          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
+      if (res.canceled) return null;
+      const a = res.assets[0];
+      return api.upload(`/service-orders/${id}/photos`, imageForm(a.uri, a.mimeType));
+    },
+    { invalidate: [key] },
+  );
+  const removePhoto = useAction((photoId: string) => api.delete(`/service-orders/${id}/photos/${photoId}`), { invalidate: [key] });
+
+  if (q.isLoading) return <Loading />;
+  if (!q.data) return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
+  const o = q.data;
+  const s = SERVICE_STATUS[o.status];
+  const open = ['PENDING', 'SCHEDULED', 'IN_PROGRESS'].includes(o.status);
+  const canSchedule = o.status === 'PENDING' || o.status === 'SCHEDULED';
+
+  return (
+    <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+      <Stack.Screen
+        options={{
+          title: o.folio,
+          headerRight: open ? () => <IconButton icon="create-outline" label="Editar" color={colors.white} onPress={() => router.push(`/service-orders/${id}/edit`)} /> : undefined,
+        }}
+      />
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text variant="title">{SERVICE_TYPE[o.type]}</Text>
+          <Badge label={s.label} tone={s.tone} />
+        </Row>
+        <KeyValue label="Folio" value={o.folio} />
+        <KeyValue label="Cliente" value={o.customer.name} />
+        <KeyValue label="Programada" value={o.scheduledAt ? dateTime(o.scheduledAt) : 'Sin fecha'} />
+        <KeyValue label="Responsable" value={o.assignedTo} />
+        <KeyValue label="Iniciada" value={o.startedAt ? dateTime(o.startedAt) : undefined} />
+        <KeyValue label="Finalizada" value={o.completedAt ? dateTime(o.completedAt) : undefined} />
+        <Row style={{ flexWrap: 'wrap' }}>
+          {o.customer.phone && <Button compact variant="secondary" icon="call-outline" title="Llamar" onPress={() => void Linking.openURL(`tel:${o.customer.phone}`)} />}
+          {o.serviceAddress && <Button compact variant="secondary" icon="navigate-outline" title="Mapa" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.serviceAddress!)}`)} />}
+          {o.sale && <Button compact variant="secondary" icon="cart-outline" title={o.sale.folio} onPress={() => router.push(`/sales/${o.sale!.id}`)} />}
+        </Row>
+      </Card>
+
+      {o.status === 'CANCELLED' && o.cancelReason && <Banner tone="danger" text={`Cancelada: ${o.cancelReason}`} />}
+
+      {open && (
+        <Card>
+          <Text variant="label">Acciones</Text>
+          {canSchedule && (
+            <Button title={o.scheduledAt ? 'Reprogramar' : 'Programar'} icon="calendar-outline" variant="secondary" onPress={() => { setNewDate(o.scheduledAt); setScheduleOpen((v) => !v); }} />
+          )}
+          {scheduleOpen && (
+            <View style={{ gap: spacing.sm }}>
+              <DateField label="Nueva fecha y hora" mode="datetime" value={newDate} onChange={setNewDate} />
+              <Button title="Guardar fecha" disabled={!newDate} loading={schedule.isPending} onPress={() => newDate && schedule.mutate(newDate)} />
+            </View>
+          )}
+          {canSchedule && (
+            <Button title="Iniciar trabajo" icon="play-outline" variant="secondary" loading={start.isPending}
+              onPress={async () => { if (await confirm('Iniciar trabajo', '¿Marcar la orden como "en proceso"?', 'Iniciar')) start.mutate(); }} />
+          )}
+          <Button title="Marcar como completada" icon="checkmark-done-outline" onPress={() => setCompleteOpen(true)} />
+          <Button title="Cancelar orden" icon="ban-outline" variant="danger" onPress={() => setCancelOpen(true)} />
+        </Card>
+      )}
+
+      <DocumentActions path={`/service-orders/${id}/pdf`} filename={`${o.folio}.pdf`} />
+
+      <SectionTitle>Trabajo</SectionTitle>
+      <Card>
+        <KeyValue label="Dirección" value={o.serviceAddress} />
+        <KeyValue label="Referencias" value={o.locationReferences} />
+        <KeyValue label="Equipos" value={o.relatedEquipment} />
+        <Text variant="label">Descripción</Text>
+        <Text>{o.description}</Text>
+        {o.workPerformed && (
+          <>
+            <Text variant="label">Trabajo realizado</Text>
+            <Text>{o.workPerformed}</Text>
+          </>
+        )}
+        {o.observations && (
+          <>
+            <Text variant="label">Observaciones</Text>
+            <Text>{o.observations}</Text>
+          </>
+        )}
+      </Card>
+
+      <SectionTitle>Materiales</SectionTitle>
+      <Card>
+        {o.materials.length === 0 ? <Text variant="muted">Sin materiales registrados.</Text> : o.materials.map((m) => (
+          <Text key={m.id}>• {qty(m.quantity)} {m.unit} — {m.description}</Text>
+        ))}
+      </Card>
+
+      <SectionTitle>Evidencia fotográfica</SectionTitle>
+      <Card>
+        {o.photos.length === 0 && <Text variant="muted">Sin fotos.</Text>}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+          {o.photos.map((p) => (
+            <Pressable
+              key={p.id}
+              accessibilityLabel="Foto de evidencia. Mantén presionado para eliminar."
+              onLongPress={async () => { if (await confirm('Eliminar foto', '¿Eliminar esta foto de la orden?', 'Eliminar', true)) removePhoto.mutate(p.id); }}
+            >
+              <AuthImage path={`/service-orders/${id}/photos/${p.id}`} style={{ width: 120, height: 120, borderRadius: radius.md }} />
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Row>
+          <Button title="Cámara" icon="camera-outline" variant="secondary" style={{ flex: 1 }} loading={addPhoto.isPending && addPhoto.variables === 'camera'} onPress={() => addPhoto.mutate('camera')} />
+          <Button title="Galería" icon="images-outline" variant="secondary" style={{ flex: 1 }} loading={addPhoto.isPending && addPhoto.variables === 'library'} onPress={() => addPhoto.mutate('library')} />
+        </Row>
+        {o.photos.length > 0 && <Text variant="small">Mantén presionada una foto para eliminarla.</Text>}
+      </Card>
+
+      {o.warranties.length > 0 && (
+        <>
+          <SectionTitle>Garantías</SectionTitle>
+          <Card style={{ padding: 0, overflow: 'hidden' }}>
+            {o.warranties.map((w) => (
+              <ListItem key={w.id} title={`${w.folio} · ${WARRANTY_TYPE[w.type]}`} subtitle={`Vence ${dateOnly(w.endDate)}`} onPress={() => router.push(`/warranties/${w.id}`)} />
+            ))}
+          </Card>
+        </>
+      )}
+      {o.status === 'COMPLETED' && (
+        <Button title="Registrar garantía de instalación" icon="shield-checkmark-outline" variant="secondary"
+          onPress={() => router.push({ pathname: '/warranties/new', params: { customerId: o.customer.id, serviceOrderId: id, saleId: o.saleId ?? undefined, type: 'WORKMANSHIP' } })} />
+      )}
+
+      <HistoryList path={`/service-orders/${id}/history`} queryKey={key} />
+
+      <TextPromptDialog
+        visible={completeOpen}
+        title="Confirmar trabajo completado"
+        message="Confirma solo si el trabajo realmente se terminó. Describe lo que se realizó; quedará en la orden y en el PDF."
+        label="Trabajo realizado"
+        confirmText="Sí, se completó"
+        loading={complete.isPending}
+        onCancel={() => setCompleteOpen(false)}
+        onConfirm={(text) => complete.mutate(text)}
+      />
+      <TextPromptDialog
+        visible={cancelOpen}
+        title="Cancelar orden"
+        label="Motivo"
+        confirmText="Cancelar orden"
+        destructive
+        loading={cancel.isPending}
+        onCancel={() => setCancelOpen(false)}
+        onConfirm={(reason) => cancel.mutate(reason)}
+      />
+    </Screen>
+  );
+}

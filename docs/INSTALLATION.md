@@ -15,13 +15,20 @@ Probado en Windows 11 con Node.js 24.13, npm 11, Git 2.52 y Docker 29.
 
 ## 2. Base de datos
 
-Desde la raíz del proyecto:
+Desde la raíz del proyecto, crea el archivo `.env` con la contraseña de la base:
+
+```powershell
+Copy-Item .env.example .env
+node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"   # genera una contraseña
+```
+
+Pega la contraseña generada en `POSTGRES_PASSWORD` de `.env` y luego:
 
 ```bash
 docker compose up -d
 ```
 
-Crea el contenedor `ecosur-postgres` (PostgreSQL 17) en el **puerto 5433** con las bases `ecosur_dev` y `ecosur_test`. Las credenciales de `docker-compose.yml` son solo para desarrollo.
+Crea el contenedor `ecosur-postgres` (PostgreSQL 17) en el **puerto 5433** con las bases `ecosur_dev` y `ecosur_test`. El puerto solo acepta conexiones **desde esta misma PC** (`127.0.0.1`); otros equipos de la red no pueden conectarse a la base. Sin `POSTGRES_PASSWORD`, Docker Compose se niega a arrancar.
 
 ## 3. Backend
 
@@ -34,7 +41,7 @@ Edita `backend/.env`:
 
 - `JWT_ACCESS_SECRET`: genera uno con
   `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
-- Ajusta `DATABASE_URL` si cambiaste credenciales o puerto.
+- En `DATABASE_URL` y `TEST_DATABASE_URL`, reemplaza `CAMBIA_ESTA_CONTRASENA` por el mismo valor de `POSTGRES_PASSWORD` del `.env` de la raíz.
 
 ```bash
 npm install                    # también genera el cliente de Prisma

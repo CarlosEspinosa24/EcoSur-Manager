@@ -1,4 +1,6 @@
-# Base de datos para DESARROLLO local. No usar estas credenciales en producción.
+# Base de datos local. Las credenciales se leen del archivo .env de la raíz (ver .env.example).
+# POSTGRES_PASSWORD solo se aplica al crear el volumen por primera vez; para cambiarla
+# después hay que usar ALTER USER (ver docs/BACKUPS.md).
 services:
   postgres:
     image: postgres:17-alpine
@@ -6,11 +8,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-ecosur}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecosur_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env de la raíz (copia .env.example)}
       POSTGRES_DB: ${POSTGRES_DB:-ecosur_dev}
       TZ: UTC
     ports:
-      - '5433:5432'
+      # Solo esta computadora (127.0.0.1) puede conectarse a la base; otros equipos de la red no.
+      - '127.0.0.1:5433:5432'
     volumes:
       - ecosur_pgdata:/var/lib/postgresql/data
       - ./backend/docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro

@@ -35,3 +35,7 @@ Formato: decisión · motivo · alternativas consideradas.
 | 29 | 2026-10-24 | **Encabezados claros** (antes verde oscuro en todas las pantallas); la marca se concentra en login, tarjeta principal, botones y pestaña activa | Menos peso visual y jerarquía más clara |
 | 30 | 2026-10-24 | **Pestaña "Cotizar"** en la barra inferior (el encabezado sigue diciendo "Cotizaciones") | "Cotizaciones" no cabía completa en 78 px; regla de etiquetas cortas y completas |
 | 31 | 2026-10-24 | **Revisión visual automatizada** con Edge headless + CDP desde Node (`scripts/screenshots.mjs`) | No hay herramientas de navegador conectadas ni Python; Node 24 trae WebSocket y fetch |
+| 32 | 2026-10-24 | **PostgreSQL publicado solo en 127.0.0.1** y contraseña obligatoria en el `.env` de la raíz | La base quedaba accesible desde la red Wi‑Fi con una contraseña publicada en el repositorio |
+| 33 | 2026-10-24 | **Respaldos con Node + Docker** (`scripts/backup.mjs`) y Programador de tareas de Windows; carpeta fuera de OneDrive | Sin dependencias nuevas ni bash; los respaldos contienen datos personales y no se suben a la nube sin decidirlo |
+| 34 | 2026-10-24 | **Restaurar nunca sobrescribe**: se restaura en una base nueva y se activa renombrando; la anterior se conserva | Recuperación reversible |
+| 35 | 2026-10-24 | **multer 2.5.0 vía `overrides`** de npm | NestJS 12.2.0 fija multer 2.4.0 (vulnerable); `audit fix --force` proponía bajar a NestJS 11 (cambio mayor) |

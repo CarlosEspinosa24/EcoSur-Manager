@@ -56,6 +56,8 @@ Configúralas en el panel del proveedor (nunca en el repositorio).
 
 ## Respaldos y restauración
 
+> Esta sección es para un **servidor Linux** en la nube. Para la PC local con Windows, usa [BACKUPS.md](BACKUPS.md) (`npm run backup`). Los scripts `.sh` no se han probado en Windows.
+
 - **Base de datos**: activa respaldos automáticos diarios del proveedor y, además, un respaldo manual semanal:
   ```bash
   DATABASE_URL="postgresql://..." ./scripts/backup-db.sh ./backups

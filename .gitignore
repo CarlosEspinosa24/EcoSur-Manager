@@ -26,3 +26,9 @@ coverage/
 *.tsbuildinfo
 backend/storage-test/
 backups/
+# Respaldos de la base y de archivos subidos (contienen datos de clientes). Ver docs/BACKUPS.md.
+# No se ignora *.sql: las migraciones de Prisma deben versionarse.
+*.dump
+*.dump.sha256
+archivos_*.tar
+respaldos.log

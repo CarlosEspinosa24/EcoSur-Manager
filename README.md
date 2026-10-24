@@ -16,7 +16,8 @@ Requisitos: Node.js 24, Docker Desktop abierto, Git y la app **Expo Go** en el t
 **Primera vez** (PowerShell, desde la carpeta raíz del proyecto):
 
 ```powershell
-Copy-Item backend\.env.example backend\.env   # luego edita JWT_ACCESS_SECRET
+Copy-Item .env.example .env                   # pon una contraseña en POSTGRES_PASSWORD
+Copy-Item backend\.env.example backend\.env   # misma contraseña en DATABASE_URL; edita JWT_ACCESS_SECRET
 Copy-Item mobile\.env.example mobile\.env     # deja EXPO_PUBLIC_API_URL=auto
 npm run setup                                 # instala todo, crea las tablas y datos base
 cd backend
@@ -38,6 +39,8 @@ Levanta la base de datos, la API y Expo, y muestra el **código QR** y la direcc
 | `npm run stop` | Cierra servidores que hayan quedado abiertos (puertos 3000 y 8081) |
 | `npm run api` / `npm run app` | Solo la API / solo Expo |
 | `npm run db` / `npm run db:stop` | Encender / apagar PostgreSQL |
+| `npm run backup` | Respaldo inmediato de la base ([guía de respaldos](docs/BACKUPS.md)) |
+| `npm run backup:schedule` | Programa el respaldo diario en Windows |
 | `npm test` | Todas las pruebas (backend + móvil) |
 | `npm run lint` | Lint de backend y móvil |
 
@@ -49,7 +52,7 @@ Guía detallada: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 - [Arquitectura](docs/ARCHITECTURE.md) · [Decisiones técnicas](docs/DECISIONS.md)
 - [Base de datos y diagrama ER](docs/DATABASE.md)
 - [API](docs/API.md) · colección de pruebas: [docs/api.http](docs/api.http)
-- [Instalación](docs/INSTALLATION.md) · [Despliegue](docs/DEPLOYMENT.md)
+- [Instalación](docs/INSTALLATION.md) · [Despliegue](docs/DEPLOYMENT.md) · [Respaldos](docs/BACKUPS.md)
 - [Pruebas](docs/TESTING.md) · [Guía de usuario](docs/USER_GUIDE.md)
 - [Sistema de diseño](docs/DESIGN_SYSTEM.md)
 

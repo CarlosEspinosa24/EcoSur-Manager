@@ -10,6 +10,13 @@ El **backend** y la **app móvil** del MVP administrativo están implementados y
 
 Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres capas, tipografía de marca, componentes base renovados, dashboard reorganizado, encabezados de detalle, listas con ancla visual, avisos de éxito, error boundary y diseño adaptable a tablet/escritorio. Verificado con tipos, lint, 19 pruebas móviles, compilación Android/web y 54 capturas (teléfono y escritorio) sin errores de consola.
 
+## Auditoría — Etapa 1: seguridad y respaldos (2026-10-24)
+
+- Base de datos accesible solo desde esta PC (`127.0.0.1:5433`); contraseña nueva y aleatoria, fuera del repositorio.
+- Respaldo diario automático (Programador de tareas, 20:00) con verificación, retención y restauración probada. Ver [BACKUPS.md](BACKUPS.md).
+- multer actualizado a 2.5.0 (vulnerabilidad alta corregida): 0 vulnerabilidades en las dependencias de producción del backend.
+- Siguiente etapa propuesta (pendiente de aprobación): modo de operación local.
+
 ## Etapas
 
 | # | Etapa | Estado | Verificación |

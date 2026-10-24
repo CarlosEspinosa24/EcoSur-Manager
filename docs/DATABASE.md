@@ -109,8 +109,6 @@ Tablas de configuración sin relaciones: `business_settings` (fila única id=1),
 
 ## Respaldos
 
-Ver [DEPLOYMENT.md](DEPLOYMENT.md#respaldos-y-restauración). En desarrollo:
+En la PC local (Windows): `npm run backup`, respaldo diario programado y restauración probada. Guía completa en [BACKUPS.md](BACKUPS.md).
 
-```bash
-DATABASE_URL="postgresql://ecosur:ecosur_dev_password@localhost:5433/ecosur_dev" ./scripts/backup-db.sh
-```
+En un servidor Linux: ver [DEPLOYMENT.md](DEPLOYMENT.md#respaldos-y-restauración) (`scripts/backup-db.sh`).

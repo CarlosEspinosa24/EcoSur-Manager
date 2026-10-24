@@ -52,6 +52,11 @@ export class EnvironmentVariables {
 
   @IsString()
   STORAGE_DIR = './storage';
+
+  /** Carpeta de la web compilada (npm run build:web). Si se define, la API también sirve la interfaz web. */
+  @IsOptional()
+  @IsString()
+  WEB_DIR?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

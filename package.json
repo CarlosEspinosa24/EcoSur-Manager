@@ -7,6 +7,7 @@
     "stop": "node scripts/stop.mjs",
     "api": "npm --prefix backend run start:dev",
     "app": "npm --prefix mobile run start -- --clear",
+    "build:web": "node scripts/build-web.mjs",
     "db": "docker compose up -d",
     "db:stop": "docker compose stop",
     "backup": "node scripts/backup.mjs",

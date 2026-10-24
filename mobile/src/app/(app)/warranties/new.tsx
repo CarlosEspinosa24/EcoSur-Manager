@@ -21,6 +21,7 @@ import { nullIfEmpty } from '@/lib/forms';
 import { dateOnly, todayString } from '@/lib/format';
 import { WARRANTY_TYPE } from '@/lib/labels';
 import type { Customer, Warranty } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 interface Suggestion {
   type: 'MANUFACTURER' | 'WORKMANSHIP';
@@ -100,6 +101,7 @@ export default function NewWarrantyScreen() {
         notes: nullIfEmpty(notes),
       });
       await Promise.all(['warranties', 'dashboard', 'sale', 'service-order', 'customer'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      toast('Garantía registrada');
       router.replace(`/warranties/${w.id}`);
     } catch (e) {
       showError(errorMessage(e));

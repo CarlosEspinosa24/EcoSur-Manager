@@ -9,6 +9,7 @@ import { api, errorMessage } from '@/lib/api';
 import { nullIfEmpty } from '@/lib/forms';
 import { useAction } from '@/lib/queries';
 import type { BusinessSettings } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 type Form = Record<
   | 'businessName' | 'legalName' | 'taxId' | 'phone' | 'email' | 'address' | 'website'
@@ -81,6 +82,7 @@ function BusinessForm({ settings }: { settings: BusinessSettings }) {
         noteOptions,
       });
       await qc.invalidateQueries({ queryKey: ['settings'] });
+      toast('Datos del negocio guardados');
       router.back();
     } catch (e) {
       showError(errorMessage(e));

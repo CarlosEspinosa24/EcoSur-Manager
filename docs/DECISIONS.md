@@ -30,3 +30,8 @@ Formato: decisión · motivo · alternativas consideradas.
 | 24 | 2026-10-23 | **Vista previa de totales calculada por el servidor** (`POST /quotes/preview`) | No duplicar reglas de cálculo en la app |
 | 25 | 2026-10-23 | **Solo tema claro** en la app | Alcance del MVP; contraste AA verificado en la paleta |
 | 26 | 2026-10-23 | **Sin control de inventario** en el MVP | Era opcional; no se inventan existencias. Queda como mejora futura |
+| 27 | 2026-10-24 | **Rediseño con sistema de diseño en tres capas** (primitivos → semánticos → componente) | Skill design-system; facilita mantener la consistencia y un futuro tema oscuro |
+| 28 | 2026-10-24 | **Plus Jakarta Sans + Inter** vía @expo-google-fonts | Pareja recomendada por ui-ux-pro-max para apps B2B/paneles; compatible con Expo Go; números tabulares para importes |
+| 29 | 2026-10-24 | **Encabezados claros** (antes verde oscuro en todas las pantallas); la marca se concentra en login, tarjeta principal, botones y pestaña activa | Menos peso visual y jerarquía más clara |
+| 30 | 2026-10-24 | **Pestaña "Cotizar"** en la barra inferior (el encabezado sigue diciendo "Cotizaciones") | "Cotizaciones" no cabía completa en 78 px; regla de etiquetas cortas y completas |
+| 31 | 2026-10-24 | **Revisión visual automatizada** con Edge headless + CDP desde Node (`scripts/screenshots.mjs`) | No hay herramientas de navegador conectadas ni Python; Node 24 trae WebSocket y fetch |

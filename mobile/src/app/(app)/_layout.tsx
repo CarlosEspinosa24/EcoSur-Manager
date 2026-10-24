@@ -1,14 +1,15 @@
 import { Stack } from 'expo-router';
-import { colors } from '@/theme';
+import { colors, component, fonts } from '@/theme';
 
 /** Pantallas privadas: pestañas principales + detalles y formularios con encabezado. */
 export default function AppLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.brandDark },
-        headerTintColor: colors.white,
-        headerTitleStyle: { fontWeight: '700' },
+        headerStyle: { backgroundColor: component.header.background },
+        headerTintColor: component.header.tint,
+        headerTitleStyle: { fontFamily: fonts.heading, fontSize: 18 },
+        headerShadowVisible: true,
         contentStyle: { backgroundColor: colors.bg },
         headerBackButtonDisplayMode: 'minimal',
       }}

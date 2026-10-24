@@ -1,4 +1,4 @@
-import { colors, font, radius, spacing } from '@/theme';
+import { colors, font, fonts, radius, spacing } from '@/theme';
 import type { WebDateInputProps } from './WebDateInput';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -31,7 +31,7 @@ export function WebDateInput({ label, value, onChange, mode }: WebDateInputProps
         border: `1px solid ${colors.border}`,
         borderRadius: radius.md,
         padding: `0 ${spacing.md}px`,
-        fontFamily: 'inherit',
+        fontFamily: fonts.body,
       }}
     />
   );

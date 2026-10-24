@@ -21,6 +21,7 @@ export default function TaxesScreen() {
   const invalidate = [['tax-rates']];
 
   const create = useAction((body: object) => api.post('/settings/tax-rates', body), {
+    success: 'Impuesto agregado',
     invalidate,
     onSuccess: () => { setName(''); setPct(''); setIsDefault(false); },
   });

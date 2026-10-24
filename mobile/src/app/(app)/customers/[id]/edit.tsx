@@ -5,6 +5,7 @@ import { ErrorState, Loading } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useDetail } from '@/lib/queries';
 import type { CustomerDetail } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 export default function EditCustomerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,6 +25,7 @@ export default function EditCustomerScreen() {
           qc.invalidateQueries({ queryKey: ['customers'] }),
           qc.invalidateQueries({ queryKey: ['customer', id] }),
         ]);
+        toast('Cambios guardados');
         router.back();
       }}
     />

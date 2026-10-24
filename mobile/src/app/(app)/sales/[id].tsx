@@ -5,6 +5,8 @@ import { HistoryList } from '@/components/domain/HistoryList';
 import { LinesSummary } from '@/components/domain/LinesSummary';
 import {
   Badge,
+  DetailHeader,
+  Divider,
   Banner,
   Button,
   Card,
@@ -12,7 +14,6 @@ import {
   KeyValue,
   ListItem,
   Loading,
-  Row,
   Screen,
   SectionTitle,
   Text,
@@ -30,6 +31,7 @@ export default function SaleDetailScreen() {
   const q = useDetail<Sale>(key, `/sales/${id}`);
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancel = useAction((reason: string) => api.post(`/sales/${id}/cancel`, { reason }), {
+    success: 'Venta cancelada',
     invalidate: [key, ['sales'], ['customer']],
     onSuccess: () => setCancelOpen(false),
   });
@@ -45,16 +47,18 @@ export default function SaleDetailScreen() {
     <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <Stack.Screen options={{ title: s.folio }} />
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="title">{s.folio}</Text>
-          {active ? <Badge label={ps.label} tone={ps.tone} /> : <Badge label="Cancelada" tone="danger" />}
-        </Row>
-        <KeyValue label="Cliente" value={s.customer.name} />
+        <DetailHeader
+          overline="Venta"
+          title={s.customer.name}
+          badge={active ? <Badge label={ps.label} tone={ps.tone} /> : <Badge label="Cancelada" tone="danger" />}
+          amount={money(s.balance)}
+          amountLabel="Saldo pendiente"
+        />
+        <Divider />
         <KeyValue label="Fecha" value={date(s.saleDate)} />
         <KeyValue label="Cotización" value={s.quote?.folio} />
         <KeyValue label="Total" value={money(s.total)} strong />
         <KeyValue label="Pagado" value={money(s.amountPaid)} />
-        <KeyValue label="Saldo pendiente" value={money(s.balance)} strong />
       </Card>
 
       {!active && s.cancelReason && <Banner tone="danger" text={`Venta cancelada: ${s.cancelReason}`} />}

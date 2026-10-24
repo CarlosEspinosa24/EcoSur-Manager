@@ -1,25 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
-  Button,
+  Badge,
   Card,
   ErrorState,
   FilterChips,
+  IconBadge,
+  IconName,
+  ListGroup,
   ListItem,
   Loading,
   Row,
   Screen,
   SectionTitle,
-  StatTile,
   Text,
 } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime, money, monthStart, todayString } from '@/lib/format';
 import { SERVICE_STATUS, SERVICE_TYPE } from '@/lib/labels';
 import { useSession } from '@/lib/session';
-import { spacing } from '@/theme';
+import { colors, elevation, motion, radius, spacing, typography } from '@/theme';
 
 interface Dashboard {
   period: { from: string; to: string; today: string };
@@ -50,36 +52,80 @@ function periodRange(p: Period) {
 
 const PERIOD_LABEL: Record<Period, string> = { month: 'este mes', last30: 'últimos 30 días', year: 'este año' };
 
+const QUICK_ACTIONS: { label: string; icon: IconName; href: Href }[] = [
+  { label: 'Cliente', icon: 'person-add-outline', href: '/customers/new' },
+  { label: 'Cotizar', icon: 'document-text-outline', href: '/quotes/new' },
+  { label: 'Orden', icon: 'construct-outline', href: '/service-orders/new' },
+  { label: 'Buscar', icon: 'search-outline', href: '/search' },
+];
+
+const todayLong = () =>
+  new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+
 export default function DashboardScreen() {
   const user = useSession((s) => s.user);
   const [period, setPeriod] = useState<Period>('month');
   const range = periodRange(period);
-  const q = useQuery({
-    queryKey: ['dashboard', range],
-    queryFn: () => api.get<Dashboard>('/dashboard', range),
-  });
+  const q = useQuery({ queryKey: ['dashboard', range], queryFn: () => api.get<Dashboard>('/dashboard', range) });
 
   if (q.isLoading) return <Loading />;
   if (q.isError || !q.data) return <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
   const d = q.data;
+  const openServices = d.services.pending + d.services.inProgress;
+
+  const attention: { title: string; subtitle: string; icon: IconName; count: number; href: Href; urgent?: boolean }[] = [
+    { title: 'Cotizaciones enviadas', subtitle: `Esperando respuesta · ${d.quotes.draft} borrador(es)`, icon: 'paper-plane-outline', count: d.quotes.pending, href: '/quotes' },
+    { title: 'Aceptadas sin venta', subtitle: 'Conviértelas en venta para cobrar', icon: 'checkmark-done-outline', count: d.quotes.acceptedPendingSale, href: '/quotes', urgent: true },
+    { title: 'Servicios pendientes', subtitle: `${d.services.scheduled} programado(s) · ${d.services.inProgress} en proceso`, icon: 'construct-outline', count: openServices, href: '/services' },
+    { title: 'Instalaciones programadas', subtitle: 'A partir de hoy', icon: 'hammer-outline', count: d.services.scheduledInstallations, href: '/services' },
+    { title: 'Garantías por vencer', subtitle: 'En los próximos 30 días', icon: 'shield-checkmark-outline', count: d.warranties.expiringIn30Days, href: '/warranties', urgent: true },
+  ];
 
   return (
     <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
-      <Text variant="title">Hola{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</Text>
-
-      <Row style={{ flexWrap: 'wrap' }}>
-        <Button title="Cliente" icon="person-add-outline" compact variant="secondary" onPress={() => router.push('/customers/new')} />
-        <Button title="Cotización" icon="document-text-outline" compact onPress={() => router.push('/quotes/new')} />
-        <Button title="Buscar" icon="search" compact variant="secondary" onPress={() => router.push('/search')} />
-      </Row>
-
-      <SectionTitle>Hoy</SectionTitle>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <StatTile icon="cart-outline" label="Vendido hoy" value={money(d.sales.today.total)} hint={`${d.sales.today.count} venta(s)`} onPress={() => router.push('/sales')} />
-        <StatTile icon="cash-outline" label="Cobrado hoy" value={money(d.collected.today.total)} hint={`${d.collected.today.count} pago(s)`} onPress={() => router.push('/payments')} />
+      <View>
+        <Text variant="overline">{todayLong()}</Text>
+        <Text variant="display">Hola{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</Text>
       </View>
 
-      <SectionTitle>Periodo</SectionTitle>
+      {/* Lo más importante del día */}
+      <View style={styles.hero} accessibilityRole="summary">
+        <Text style={styles.heroLabel}>Cobrado hoy</Text>
+        <Text style={styles.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
+          {money(d.collected.today.total)}
+        </Text>
+        <Text style={styles.heroHint}>{d.collected.today.count} pago(s) recibido(s)</Text>
+        <View style={styles.heroDivider} />
+        <Row style={styles.heroRow}>
+          <Pressable style={styles.heroCell} onPress={() => router.push('/sales')} accessibilityRole="button" accessibilityLabel={`Vendido hoy ${money(d.sales.today.total)}`}>
+            <Text style={styles.heroLabel}>Vendido hoy</Text>
+            <Text style={styles.heroValue}>{money(d.sales.today.total)}</Text>
+          </Pressable>
+          <Pressable style={styles.heroCell} onPress={() => router.push('/reports')} accessibilityRole="button" accessibilityLabel={`Saldo por cobrar ${money(d.receivables.balance)}`}>
+            <Text style={styles.heroLabel}>Por cobrar</Text>
+            <Text style={styles.heroValue}>{money(d.receivables.balance)}</Text>
+          </Pressable>
+        </Row>
+      </View>
+
+      <View style={styles.actions}>
+        {QUICK_ACTIONS.map((a) => (
+          <Pressable
+            key={a.label}
+            onPress={() => router.push(a.href)}
+            accessibilityRole="button"
+            accessibilityLabel={a.label === 'Buscar' ? 'Buscar' : `Nuevo: ${a.label}`}
+            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+          >
+            <IconBadge icon={a.icon} size={44} />
+            <Text variant="label" style={{ color: colors.text }}>
+              {a.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <SectionTitle>Resumen del periodo</SectionTitle>
       <FilterChips<Period>
         value={period}
         onChange={setPeriod}
@@ -89,41 +135,88 @@ export default function DashboardScreen() {
           { value: 'year', label: 'Este año' },
         ]}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <StatTile label={`Vendido ${PERIOD_LABEL[period]}`} value={money(d.sales.period.total)} hint={`${d.sales.period.count} venta(s)`} />
-        <StatTile label={`Cobrado ${PERIOD_LABEL[period]}`} value={money(d.collected.period.total)} hint={`${d.collected.period.count} pago(s)`} />
-      </View>
-      <Text variant="small">
-        “Vendido” son ventas registradas (incluye ventas a crédito). “Cobrado” es dinero efectivamente recibido.
-      </Text>
+      <Card>
+        <Row style={styles.periodRow}>
+          <View style={styles.flex}>
+            <Text variant="small">Vendido {PERIOD_LABEL[period]}</Text>
+            <Text variant="money" style={styles.periodValue}>{money(d.sales.period.total)}</Text>
+            <Text variant="small">{d.sales.period.count} venta(s)</Text>
+          </View>
+          <View style={styles.vDivider} />
+          <View style={styles.flex}>
+            <Text variant="small">Cobrado {PERIOD_LABEL[period]}</Text>
+            <Text variant="money" style={[styles.periodValue, { color: colors.brand }]}>{money(d.collected.period.total)}</Text>
+            <Text variant="small">{d.collected.period.count} pago(s)</Text>
+          </View>
+        </Row>
+        <Text variant="small">“Vendido” incluye ventas a crédito; “cobrado” es dinero recibido.</Text>
+      </Card>
 
       <SectionTitle>Por atender</SectionTitle>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <StatTile tone="warning" icon="wallet-outline" label="Saldo por cobrar" value={money(d.receivables.balance)} hint={`${d.receivables.salesCount} venta(s) con saldo`} onPress={() => router.push('/reports')} />
-        <StatTile icon="paper-plane-outline" label="Cotizaciones enviadas" value={String(d.quotes.pending)} hint={`${d.quotes.draft} borrador(es)`} onPress={() => router.push('/quotes')} />
-        <StatTile icon="checkmark-done-outline" label="Aceptadas sin venta" value={String(d.quotes.acceptedPendingSale)} hint={`${d.quotes.accepted} aceptada(s) en total`} onPress={() => router.push('/quotes')} />
-        <StatTile icon="construct-outline" label="Servicios pendientes" value={String(d.services.pending + d.services.inProgress)} hint={`${d.services.scheduled} programado(s)`} onPress={() => router.push('/services')} />
-        <StatTile icon="hammer-outline" label="Instalaciones programadas" value={String(d.services.scheduledInstallations)} onPress={() => router.push('/services')} />
-        <StatTile tone={d.warranties.expiringIn30Days ? 'warning' : 'neutral'} icon="shield-checkmark-outline" label="Garantías por vencer" value={String(d.warranties.expiringIn30Days)} hint="próximos 30 días" onPress={() => router.push('/warranties')} />
-      </View>
+      <ListGroup>
+        {attention.map((a, i) => (
+          <ListItem
+            key={a.title}
+            leading={<IconBadge icon={a.icon} tone={a.urgent && a.count > 0 ? 'warning' : 'brand'} size={36} />}
+            title={a.title}
+            subtitle={a.subtitle}
+            right={<Text variant="money" style={a.count > 0 && a.urgent ? { color: colors.warning } : undefined}>{a.count}</Text>}
+            onPress={() => router.push(a.href)}
+            divider={i < attention.length - 1}
+          />
+        ))}
+      </ListGroup>
 
-      <SectionTitle>Próximos servicios</SectionTitle>
+      <SectionTitle action={<Text variant="label" style={{ color: colors.brand }} onPress={() => router.push('/services')} accessibilityRole="link">Ver todos</Text>}>
+        Próximos servicios
+      </SectionTitle>
       {d.services.upcoming.length === 0 ? (
         <Card>
-          <Text variant="muted">No hay servicios programados. Crea una orden desde la pestaña Servicios.</Text>
+          <Text variant="muted">No hay servicios programados. Crea una orden con el acceso “Orden”.</Text>
         </Card>
       ) : (
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {d.services.upcoming.map((o) => (
+        <ListGroup>
+          {d.services.upcoming.map((o, i) => (
             <ListItem
               key={o.id}
-              title={`${SERVICE_TYPE[o.type]} · ${o.customer.name}`}
-              subtitle={`${dateTime(o.scheduledAt)} · ${SERVICE_STATUS[o.status].label}`}
+              leading={<IconBadge icon="calendar-outline" size={36} />}
+              title={o.customer.name}
+              subtitle={`${SERVICE_TYPE[o.type]} · ${dateTime(o.scheduledAt)}`}
+              badge={<Badge label={SERVICE_STATUS[o.status].label} tone={SERVICE_STATUS[o.status].tone} />}
               onPress={() => router.push(`/service-orders/${o.id}`)}
+              divider={i < d.services.upcoming.length - 1}
             />
           ))}
-        </Card>
+        </ListGroup>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  hero: { backgroundColor: colors.brandDark, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.xs, ...elevation.md },
+  heroLabel: { ...typography.label, color: colors.textOnBrandMuted },
+  heroAmount: { ...typography.display, fontSize: 34, lineHeight: 40, color: colors.textOnBrand, fontVariant: ['tabular-nums'] },
+  heroHint: { ...typography.small, color: colors.textOnBrandMuted },
+  heroDivider: { height: 1, backgroundColor: colors.onBrandDivider, marginVertical: spacing.md },
+  heroRow: { alignItems: 'stretch' },
+  heroCell: { flex: 1, gap: 2, minHeight: 44, justifyContent: 'center' },
+  heroValue: { ...typography.money, fontSize: 18, color: colors.textOnBrand, fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    ...elevation.sm,
+  },
+  actionPressed: { backgroundColor: colors.surfaceMuted, transform: [{ scale: motion.pressedScale }] },
+  periodRow: { alignItems: 'stretch', gap: spacing.lg },
+  periodValue: { fontSize: 20, lineHeight: 28 },
+  vDivider: { width: 1, backgroundColor: colors.borderSubtle },
+});

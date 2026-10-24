@@ -1,10 +1,14 @@
 # Estado del proyecto
 
-_Última actualización: 2026-10-23_
+_Última actualización: 2026-10-24_
 
 ## Resumen
 
 El **backend** y la **app móvil** del MVP administrativo están implementados y verificados con pruebas automatizadas. Falta la **prueba en un teléfono físico** (la hace el usuario con Expo Go) y el **despliegue a producción** (requiere decisiones y costos que debe aprobar el negocio).
+
+## Rediseño visual (2026-10-24)
+
+Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres capas, tipografía de marca, componentes base renovados, dashboard reorganizado, encabezados de detalle, listas con ancla visual, avisos de éxito, error boundary y diseño adaptable a tablet/escritorio. Verificado con tipos, lint, 19 pruebas móviles, compilación Android/web y 54 capturas (teléfono y escritorio) sin errores de consola.
 
 ## Etapas
 

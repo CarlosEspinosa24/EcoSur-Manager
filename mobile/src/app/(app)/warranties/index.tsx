@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar } from '@/components/ui';
+import { Badge, Button, EmptyState, Fab, FilterChips, IconBadge, ListItem, QueryList, SearchBar } from '@/components/ui';
 import { dateOnly } from '@/lib/format';
 import { WARRANTY_STATUS, WARRANTY_TYPE } from '@/lib/labels';
 import { useDebounced, useList } from '@/lib/queries';
@@ -40,6 +40,7 @@ export default function WarrantiesScreen() {
           const st = WARRANTY_STATUS[w.effectiveStatus];
           return (
             <ListItem
+              leading={<IconBadge icon="shield-checkmark-outline" tone={st.tone === 'danger' ? 'danger' : st.tone === 'warning' ? 'warning' : 'brand'} />}
               title={w.itemDescription}
               subtitle={`${w.customer.name} · ${WARRANTY_TYPE[w.type]} · vence ${w.endDate ? dateOnly(w.endDate) : 'no especificado'}`}
               badge={<Badge label={st.label} tone={st.tone} />}

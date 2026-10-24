@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar } from '@/components/ui';
+import { Avatar, Badge, Button, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar } from '@/components/ui';
 import { useDebounced, useList } from '@/lib/queries';
 import type { Customer } from '@/lib/types';
 import { spacing } from '@/theme';
@@ -34,6 +34,7 @@ export default function CustomersScreen() {
         }
         renderItem={(c) => (
           <ListItem
+            leading={<Avatar name={c.name} />}
             title={c.name}
             subtitle={[c.phone, c.email, c.city].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
             badge={c.isActive ? undefined : <Badge label="Desactivado" />}

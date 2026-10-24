@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
+import { Badge, EmptyState, Fab, FilterChips, IconBadge, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
 import { date, money } from '@/lib/format';
 import { PAYMENT_STATUS } from '@/lib/labels';
 import { useDebounced, useList } from '@/lib/queries';
@@ -44,8 +44,9 @@ export default function SalesScreen() {
           const ps = PAYMENT_STATUS[s.paymentStatus];
           return (
             <ListItem
-              title={`${s.folio} · ${s.customer.name}`}
-              subtitle={`${date(s.saleDate)}${Number(s.balance) > 0 && s.status === 'ACTIVE' ? ` · saldo ${money(s.balance)}` : ''}`}
+              leading={<IconBadge icon="cart-outline" />}
+              title={s.customer.name}
+              subtitle={`${s.folio} · ${date(s.saleDate)}${Number(s.balance) > 0 && s.status === 'ACTIVE' ? ` · saldo ${money(s.balance)}` : ''}`}
               badge={s.status === 'CANCELLED' ? <Badge label="Cancelada" tone="danger" /> : <Badge label={ps.label} tone={ps.tone} />}
               right={<Text variant="money">{money(s.total)}</Text>}
               onPress={() => router.push(`/sales/${s.id}`)}

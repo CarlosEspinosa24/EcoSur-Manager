@@ -8,6 +8,7 @@ import { showError } from '@/components/ui/dialogs';
 import { api, errorMessage } from '@/lib/api';
 import { newRequestId, nullIfEmpty } from '@/lib/forms';
 import type { Customer, Sale, ServiceOrder } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 /**
  * Venta directa. Si llega `serviceOrderId` ("Cobrar materiales" desde una orden),
@@ -73,6 +74,7 @@ function SaleForm({
         notes: nullIfEmpty(notes),
       });
       await Promise.all(['sales', 'dashboard', 'customer'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      toast('Venta registrada');
       router.replace(`/sales/${sale.id}`);
     } catch (e) {
       showError(errorMessage(e));

@@ -20,6 +20,7 @@ import { api, errorMessage } from '@/lib/api';
 import { newRequestId, nullIfEmpty } from '@/lib/forms';
 import { money } from '@/lib/format';
 import type { Payment, PaymentMethod, Sale } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 const MONEY_RE = /^\d{1,10}(\.\d{1,2})?$/;
 
@@ -72,6 +73,7 @@ export default function NewPaymentScreen() {
       await Promise.all(
         [['sale', saleId], ['sales'], ['payments'], ['dashboard'], ['customer']].map((k) => qc.invalidateQueries({ queryKey: k })),
       );
+      toast('Pago registrado');
       router.replace(`/payments/${p.id}`);
     } catch (e) {
       showError(errorMessage(e));

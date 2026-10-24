@@ -9,6 +9,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useAction, useDetail } from '@/lib/queries';
 import type { CatalogItem } from '@/lib/types';
 import { radius } from '@/theme';
+import { toast } from '@/lib/toast';
 
 export default function CatalogItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -39,6 +40,7 @@ export default function CatalogItemScreen() {
       onSubmit={async (payload) => {
         await api.patch(`/catalog/items/${id}`, payload);
         await Promise.all([qc.invalidateQueries({ queryKey: ['catalog'] })]);
+        toast('Artículo actualizado');
         router.back();
       }}
       footer={

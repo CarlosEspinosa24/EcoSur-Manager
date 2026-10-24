@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import {
+  Avatar,
   Badge,
+  Divider,
   Banner,
   Button,
   Card,
@@ -38,6 +40,7 @@ export default function CustomerDetailScreen() {
   const history = useQuery({ queryKey: ['customer', id, 'history'], queryFn: () => api.get<History>(`/customers/${id}/history`) });
 
   const toggle = useAction((isActive: boolean) => api.patch(`/customers/${id}/active`, { isActive }), {
+    success: 'Cliente actualizado',
     invalidate: [['customer', id], ['customers']],
   });
 
@@ -64,18 +67,25 @@ export default function CustomerDetailScreen() {
       <Stack.Screen
         options={{
           title: c.name,
-          headerRight: () => <IconButton icon="create-outline" label="Editar" color={colors.white} onPress={() => router.push(`/customers/${id}/edit`)} />,
+          headerRight: () => <IconButton icon="create-outline" label="Editar" color={colors.brand} onPress={() => router.push(`/customers/${id}/edit`)} />,
         }}
       />
       {!c.isActive && <Banner tone="warning" text="Cliente desactivado. Su historial se conserva." />}
 
       <Card>
-        <Text variant="title">{c.name}</Text>
+        <Row gap={12}>
+          <Avatar name={c.name} size={56} />
+          <View style={{ flex: 1 }}>
+            <Text variant="overline">Cliente</Text>
+            <Text variant="title">{c.name}</Text>
+          </View>
+        </Row>
+        <Divider />
         <KeyValue label="Teléfono" value={c.phone} />
         <KeyValue label="Correo" value={c.email} />
-        <KeyValue label="Domicilio" value={address} />
-        <KeyValue label="Referencias" value={c.locationReferences} />
-        <KeyValue label="Notas" value={c.notes} />
+        <KeyValue label="Domicilio" value={address} stacked />
+        <KeyValue label="Referencias" value={c.locationReferences} stacked />
+        <KeyValue label="Notas" value={c.notes} stacked />
         <Row style={{ flexWrap: 'wrap', marginTop: 4 }}>
           {c.phone && <Button compact variant="secondary" icon="call-outline" title="Llamar" onPress={() => void Linking.openURL(`tel:${c.phone}`)} />}
           {c.phone && (

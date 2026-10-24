@@ -5,6 +5,8 @@ import { HistoryList } from '@/components/domain/HistoryList';
 import { LinesSummary } from '@/components/domain/LinesSummary';
 import {
   Badge,
+  DetailHeader,
+  Divider,
   Banner,
   Button,
   Card,
@@ -19,7 +21,7 @@ import {
   TextPromptDialog,
 } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
-import { date, dateOnly } from '@/lib/format';
+import { date, dateOnly, money } from '@/lib/format';
 import { QUOTE_STATUS } from '@/lib/labels';
 import { useAction, useDetail } from '@/lib/queries';
 import type { Quote, Sale } from '@/lib/types';
@@ -31,18 +33,21 @@ export default function QuoteDetailScreen() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const invalidate = [key, ['quotes'], ['customer']];
 
-  const issue = useAction(() => api.post<Quote>(`/quotes/${id}/issue`), { invalidate });
-  const status = useAction((s: 'ACCEPTED' | 'REJECTED') => api.post<Quote>(`/quotes/${id}/status`, { status: s }), { invalidate });
+  const issue = useAction(() => api.post<Quote>(`/quotes/${id}/issue`), { success: 'Cotización emitida', invalidate });
+  const status = useAction((s: 'ACCEPTED' | 'REJECTED') => api.post<Quote>(`/quotes/${id}/status`, { status: s }), { success: 'Estado de la cotización actualizado', invalidate });
   const cancel = useAction((reason: string) => api.post<Quote>(`/quotes/${id}/cancel`, { reason }), {
+    success: 'Cotización cancelada',
     invalidate,
     onSuccess: () => setCancelOpen(false),
   });
   const duplicate = useAction(() => api.post<Quote>(`/quotes/${id}/duplicate`), {
+    success: 'Borrador duplicado',
     invalidate: [['quotes']],
     onSuccess: (copy) => router.push(`/quotes/${copy.id}/edit`),
   });
   // La API es idempotente: aunque se toque dos veces, solo existe una venta.
   const convert = useAction(() => api.post<Sale>(`/sales/from-quote/${id}`), {
+    success: 'Venta registrada',
     invalidate: [...invalidate, ['sales']],
     onSuccess: (sale) => router.push(`/sales/${sale.id}`),
   });
@@ -58,11 +63,8 @@ export default function QuoteDetailScreen() {
       <Stack.Screen options={{ title: quote.folio }} />
 
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="title">{quote.folio}</Text>
-          <Badge label={s.label} tone={s.tone} />
-        </Row>
-        <KeyValue label="Cliente" value={quote.customer.name} />
+        <DetailHeader overline="Cotización" title={quote.customer.name} badge={<Badge label={s.label} tone={s.tone} />} amount={money(quote.total)} amountLabel="Total" />
+        <Divider />
         <KeyValue label="Creada" value={date(quote.createdAt)} />
         <KeyValue label="Emitida" value={quote.issuedAt ? date(quote.issuedAt) : undefined} />
         <KeyValue label="Vigencia" value={dateOnly(quote.validUntil)} />
@@ -120,7 +122,7 @@ export default function QuoteDetailScreen() {
         <>
           <SectionTitle>Instalación</SectionTitle>
           <Card>
-            <KeyValue label="Domicilio" value={quote.installationAddress} />
+            <KeyValue label="Domicilio" value={quote.installationAddress} stacked />
             {quote.installationDetails && <Text>{quote.installationDetails}</Text>}
           </Card>
         </>

@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dateOnly, dateTime, toDateString } from '@/lib/format';
-import { colors, font, radius, spacing, TOUCH } from '@/theme';
+import { colors, component, elevation, radius, spacing, TOUCH, typography } from '@/theme';
 import { Button, IconButton, Row, Text } from './primitives';
 import { WebDateInput } from './WebDateInput';
 
@@ -27,34 +27,72 @@ interface TextFieldProps extends TextInputProps {
   error?: string;
   hint?: string;
   required?: boolean;
+  /** Campo de contraseña con botón de ojo para mostrar u ocultar. */
+  secureToggle?: boolean;
 }
 
-export function TextField({ label, error, hint, required, style, multiline, ...props }: TextFieldProps) {
+/** Mensaje de error junto al campo, con ícono (no solo color) y anunciado al lector de pantalla. */
+export function FieldError({ message }: { message: string }) {
   return (
-    <View style={{ gap: 4 }}>
+    <Row gap={4} style={{ alignItems: 'flex-start' }}>
+      <Ionicons name="alert-circle" size={14} color={colors.danger} style={{ marginTop: 1 }} />
+      <Text style={[typography.small, { color: colors.danger, flex: 1 }]} accessibilityLiveRegion="polite">
+        {message}
+      </Text>
+    </Row>
+  );
+}
+
+export function TextField({ label, error, hint, required, style, multiline, secureToggle, onFocus, onBlur, ...props }: TextFieldProps) {
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  return (
+    <View style={styles.field}>
       {label ? (
         <Text variant="label">
           {label}
-          {required ? ' *' : ''}
+          {required ? <Text style={{ color: colors.danger }}> *</Text> : null}
         </Text>
       ) : null}
-      <TextInput
-        placeholderTextColor={colors.textSoft}
-        accessibilityLabel={label || props.placeholder}
-        multiline={multiline}
-        style={[
-          styles.input,
-          multiline && { minHeight: 88, textAlignVertical: 'top', paddingTop: spacing.md },
-          error ? { borderColor: colors.danger } : null,
-          style,
-        ]}
-        {...props}
-      />
-      {error ? (
-        <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>
-      ) : hint ? (
-        <Text variant="small">{hint}</Text>
-      ) : null}
+      <View>
+        <TextInput
+          placeholderTextColor={colors.textSoft}
+          accessibilityLabel={label || props.placeholder}
+          accessibilityHint={error}
+          multiline={multiline}
+          secureTextEntry={secureToggle ? hidden : props.secureTextEntry}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            styles.input,
+            multiline && styles.inputMultiline,
+            secureToggle && { paddingRight: 52 },
+            focused && styles.inputFocused,
+            error ? styles.inputError : null,
+            props.editable === false && styles.inputReadOnly,
+            style,
+          ]}
+          {...props}
+        />
+        {secureToggle && (
+          <Pressable
+            onPress={() => setHidden((h) => !h)}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'}
+            hitSlop={6}
+            style={styles.eye}
+          >
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
+      {error ? <FieldError message={error} /> : hint ? <Text variant="small">{hint}</Text> : null}
     </View>
   );
 }
@@ -114,9 +152,9 @@ export function Segmented<V extends string>({
               onPress={() => onChange(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
-              style={[styles.segment, active && { backgroundColor: colors.brand }]}
+              style={[styles.segment, active && styles.segmentActive]}
             >
-              <Text style={{ color: active ? colors.white : colors.text, fontWeight: '600', fontSize: font.sm }}>
+              <Text style={[typography.label, { fontSize: 14, color: active ? colors.brand : colors.textMuted }]}>
                 {o.label}
               </Text>
             </Pressable>
@@ -162,7 +200,7 @@ export function SelectField<V extends string>({
         <Text style={{ color: selected ? colors.text : colors.textSoft, flex: 1 }}>{selected?.label ?? placeholder}</Text>
         <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
       </Pressable>
-      {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+      {error && <FieldError message={error} />}
       <PickerModal
         visible={open}
         title={label}
@@ -256,7 +294,7 @@ export function SearchBar(props: TextInputProps) {
         placeholderTextColor={colors.textSoft}
         returnKeyType="search"
         accessibilityLabel="Buscar"
-        style={{ flex: 1, fontSize: font.md, color: colors.text, paddingVertical: 0 }}
+        style={[typography.body, { flex: 1, color: colors.text, paddingVertical: 0 }]}
         {...props}
       />
       {props.value ? (
@@ -327,7 +365,7 @@ export function DateField({
           {required ? ' *' : ''}
         </Text>
         <WebDateInput label={label} value={value} onChange={onChange} mode={mode} />
-        {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+        {error && <FieldError message={error} />}
       </View>
     );
   }
@@ -352,7 +390,7 @@ export function DateField({
         </Pressable>
         {clearable && value ? <IconButton icon="close" label="Quitar fecha" onPress={() => onChange(null)} /> : null}
       </Row>
-      {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+      {error && <FieldError message={error} />}
       {iosOpen && (
         <View>
           <DateTimePicker
@@ -387,25 +425,35 @@ export function SwitchRow({ label, value, onChange, hint }: { label: string; val
 }
 
 const styles = StyleSheet.create({
+  field: { gap: 6 },
   input: {
-    minHeight: TOUCH,
+    minHeight: component.input.height,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: component.input.borderWidth,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: component.input.radius,
     paddingHorizontal: spacing.md,
-    fontSize: font.md,
+    ...typography.body,
     color: colors.text,
   },
+  inputMultiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: spacing.md, paddingBottom: spacing.md },
+  // Foco visible: borde verde más grueso (sin mover el contenido: se compensa el padding).
+  inputFocused: { borderColor: colors.focus, borderWidth: component.input.focusBorderWidth, paddingHorizontal: spacing.md - 1 },
+  inputError: { borderColor: colors.danger },
+  inputReadOnly: { backgroundColor: colors.surfaceMuted, color: colors.textMuted },
+  eye: { position: 'absolute', right: 4, top: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   selector: { flexDirection: 'row', alignItems: 'center' },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: colors.neutralSoft,
+    backgroundColor: colors.surfaceMuted,
     borderRadius: radius.md,
-    padding: 3,
-    gap: 3,
+    padding: 4,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
   },
-  segment: { flex: 1, minHeight: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  segmentActive: { backgroundColor: colors.surface, ...elevation.sm },
+  segment: { flex: 1, minHeight: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     flexDirection: 'row',
@@ -455,7 +503,7 @@ export function ChoiceChips({
               style={[styles.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}
             >
               {active && <Ionicons name="checkmark" size={14} color={colors.white} />}
-              <Text style={{ color: active ? colors.white : colors.text, fontSize: font.sm, fontWeight: '600' }}>{o}</Text>
+              <Text style={[typography.label, { fontSize: 14, color: active ? colors.white : colors.text }]}>{o}</Text>
             </Pressable>
           );
         })}
@@ -498,7 +546,7 @@ export function OptionListEditor({
             accessibilityLabel={`Quitar opción ${o}`}
             style={styles.chip}
           >
-            <Text style={{ fontSize: font.sm }}>{o}</Text>
+            <Text style={[typography.muted, { color: colors.text }]}>{o}</Text>
             <Ionicons name="close" size={14} color={colors.textMuted} />
           </Pressable>
         ))}

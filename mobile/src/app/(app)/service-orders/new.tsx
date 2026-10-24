@@ -4,6 +4,7 @@ import { ServiceOrderForm } from '@/components/domain/ServiceOrderForm';
 import { Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Customer, ServiceOrder } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 export default function NewServiceOrderScreen() {
   const { customerId, saleId } = useLocalSearchParams<{ customerId?: string; saleId?: string }>();
@@ -27,6 +28,7 @@ export default function NewServiceOrderScreen() {
       onSubmit={async (payload) => {
         const order = await api.post<ServiceOrder>('/service-orders', payload);
         await Promise.all(['service-orders', 'dashboard', 'customer', 'sale'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+        toast('Orden de servicio creada');
         router.replace(`/service-orders/${order.id}`);
       }}
     />

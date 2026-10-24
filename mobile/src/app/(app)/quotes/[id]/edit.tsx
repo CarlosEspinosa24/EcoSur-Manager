@@ -5,6 +5,7 @@ import { QuoteForm } from '@/components/domain/QuoteForm';
 import { Banner, ErrorState, Loading, Screen } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import type { Quote, TaxRate } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 export default function EditQuoteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,6 +44,7 @@ export default function EditQuoteScreen() {
           qc.invalidateQueries({ queryKey: ['quote', id] }),
           qc.invalidateQueries({ queryKey: ['dashboard'] }),
         ]);
+        toast(issue ? 'Cotización emitida' : 'Borrador guardado');
         router.back();
       }}
     />

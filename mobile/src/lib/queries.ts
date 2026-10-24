@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { api, errorMessage, isApiError } from './api';
 import type { Paginated } from './types';
 import { showError } from '@/components/ui/dialogs';
+import { toast } from './toast';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -49,7 +50,13 @@ export function useDetail<T>(key: unknown[], path: string, enabled = true) {
  */
 export function useAction<TData, TVars = void>(
   fn: (vars: TVars) => Promise<TData>,
-  opts: { invalidate?: unknown[][]; onSuccess?: (data: TData) => void; silentErrors?: string[] } &
+  opts: {
+    invalidate?: unknown[][];
+    onSuccess?: (data: TData) => void;
+    silentErrors?: string[];
+    /** Mensaje breve de confirmación al terminar bien (p. ej. "Pago cancelado"). */
+    success?: string;
+  } &
     Omit<UseMutationOptions<TData, unknown, TVars>, 'mutationFn' | 'onSuccess'> = {},
 ) {
   const qc = useQueryClient();
@@ -57,6 +64,7 @@ export function useAction<TData, TVars = void>(
     mutationFn: fn,
     onSuccess: (data) => {
       for (const key of [...(opts.invalidate ?? []), ['dashboard']]) void qc.invalidateQueries({ queryKey: key });
+      if (opts.success) toast(opts.success);
       opts.onSuccess?.(data);
     },
     onError: (e) => {

@@ -5,6 +5,8 @@ import { DocumentActions } from '@/components/domain/DocumentActions';
 import { HistoryList } from '@/components/domain/HistoryList';
 import {
   Badge,
+  DetailHeader,
+  Divider,
   Banner,
   Button,
   Card,
@@ -34,8 +36,8 @@ export default function WarrantyDetailScreen() {
   const [claimOpen, setClaimOpen] = useState(false);
   const [resolving, setResolving] = useState<{ id: string; status: string } | null>(null);
 
-  const voidIt = useAction((reason: string) => api.post(`/warranties/${id}/void`, { reason }), { invalidate, onSuccess: () => setVoidOpen(false) });
-  const addClaim = useAction((description: string) => api.post(`/warranties/${id}/claims`, { description }), { invalidate, onSuccess: () => setClaimOpen(false) });
+  const voidIt = useAction((reason: string) => api.post(`/warranties/${id}/void`, { reason }), { success: 'Garantía anulada', invalidate, onSuccess: () => setVoidOpen(false) });
+  const addClaim = useAction((description: string) => api.post(`/warranties/${id}/claims`, { description }), { success: 'Incidencia registrada', invalidate, onSuccess: () => setClaimOpen(false) });
   const updateClaim = useAction(
     (v: { claimId: string; status: string; resolution?: string }) =>
       api.patch(`/warranties/${id}/claims/${v.claimId}`, { status: v.status, ...(v.resolution ? { resolution: v.resolution } : {}) }),
@@ -51,11 +53,8 @@ export default function WarrantyDetailScreen() {
     <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <Stack.Screen options={{ title: w.folio }} />
       <Card>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Text variant="subtitle" style={{ flex: 1 }}>{w.itemDescription}</Text>
-          <Badge label={st.label} tone={st.tone} />
-        </Row>
-        <KeyValue label="Tipo" value={WARRANTY_TYPE[w.type]} />
+        <DetailHeader overline={WARRANTY_TYPE[w.type]} title={w.itemDescription} badge={<Badge label={st.label} tone={st.tone} />} />
+        <Divider />
         <KeyValue label="Cliente" value={w.customer.name} />
         <KeyValue label="Número de serie" value={w.serialNumber} />
         <KeyValue label="Inicio" value={dateOnly(w.startDate)} />

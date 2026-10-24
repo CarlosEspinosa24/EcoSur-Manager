@@ -31,7 +31,9 @@ export function CustomerPicker({
 
   return (
     <View style={{ gap: 4 }}>
-      <Text variant="label">Cliente *</Text>
+      <Text variant="label">
+        Cliente<Text style={{ color: colors.danger }}> *</Text>
+      </Text>
       <Pressable
         disabled={disabled}
         onPress={() => setOpen(true)}

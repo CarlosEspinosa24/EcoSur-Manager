@@ -64,7 +64,7 @@ export default function ReportsScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'sales', label: 'Ventas e ingresos' },
+          { value: 'sales', label: 'Ventas' },
           { value: 'receivables', label: 'Por cobrar' },
           { value: 'other', label: 'Más' },
         ]}

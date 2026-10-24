@@ -9,6 +9,8 @@ import { materialsToLines } from '@/components/domain/MaterialsEditor';
 import { HistoryList } from '@/components/domain/HistoryList';
 import {
   Badge,
+  DetailHeader,
+  Divider,
   Banner,
   Button,
   Card,
@@ -51,16 +53,19 @@ export default function ServiceOrderDetailScreen() {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const schedule = useAction((scheduledAt: string) => api.post(`/service-orders/${id}/schedule`, { scheduledAt }), {
+    success: 'Fecha programada',
     invalidate,
     onSuccess: () => setScheduleOpen(false),
   });
-  const start = useAction(() => api.post(`/service-orders/${id}/start`), { invalidate });
+  const start = useAction(() => api.post(`/service-orders/${id}/start`), { success: 'Trabajo iniciado', invalidate });
   // El servidor exige confirm: true; la app solo lo envía tras la confirmación explícita del usuario.
   const complete = useAction((workPerformed: string) => api.post(`/service-orders/${id}/complete`, { confirm: true, workPerformed }), {
+    success: 'Orden completada',
     invalidate,
     onSuccess: () => setCompleteOpen(false),
   });
   const cancel = useAction((reason: string) => api.post(`/service-orders/${id}/cancel`, { reason }), {
+    success: 'Orden cancelada',
     invalidate,
     onSuccess: () => setCancelOpen(false),
   });
@@ -94,16 +99,12 @@ export default function ServiceOrderDetailScreen() {
       <Stack.Screen
         options={{
           title: o.folio,
-          headerRight: open ? () => <IconButton icon="create-outline" label="Editar" color={colors.white} onPress={() => router.push(`/service-orders/${id}/edit`)} /> : undefined,
+          headerRight: open ? () => <IconButton icon="create-outline" label="Editar" color={colors.brand} onPress={() => router.push(`/service-orders/${id}/edit`)} /> : undefined,
         }}
       />
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="title">{SERVICE_TYPE[o.type]}</Text>
-          <Badge label={s.label} tone={s.tone} />
-        </Row>
-        <KeyValue label="Folio" value={o.folio} />
-        <KeyValue label="Cliente" value={o.customer.name} />
+        <DetailHeader overline={SERVICE_TYPE[o.type]} title={o.customer.name} badge={<Badge label={s.label} tone={s.tone} />} />
+        <Divider />
         <KeyValue label="Programada" value={o.scheduledAt ? dateTime(o.scheduledAt) : 'Sin fecha'} />
         <KeyValue label="Responsable" value={o.assignedTo} />
         <KeyValue label="Iniciada" value={o.startedAt ? dateTime(o.startedAt) : undefined} />
@@ -142,23 +143,12 @@ export default function ServiceOrderDetailScreen() {
 
       <SectionTitle>Trabajo</SectionTitle>
       <Card>
-        <KeyValue label="Dirección" value={o.serviceAddress} />
-        <KeyValue label="Referencias" value={o.locationReferences} />
-        <KeyValue label="Equipos" value={o.relatedEquipment} />
-        <Text variant="label">Descripción</Text>
-        <Text>{o.description}</Text>
-        {o.workPerformed && (
-          <>
-            <Text variant="label">Trabajo realizado</Text>
-            <Text>{o.workPerformed}</Text>
-          </>
-        )}
-        {o.observations && (
-          <>
-            <Text variant="label">Observaciones</Text>
-            <Text>{o.observations}</Text>
-          </>
-        )}
+        <KeyValue label="Dirección" value={o.serviceAddress} stacked />
+        <KeyValue label="Referencias" value={o.locationReferences} stacked />
+        <KeyValue label="Equipos" value={o.relatedEquipment} stacked />
+        <KeyValue label="Descripción" value={o.description} stacked />
+        <KeyValue label="Trabajo realizado" value={o.workPerformed} stacked />
+        <KeyValue label="Observaciones" value={o.observations} stacked />
       </Card>
 
       <SectionTitle

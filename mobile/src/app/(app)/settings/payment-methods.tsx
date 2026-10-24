@@ -10,7 +10,7 @@ export default function PaymentMethodsScreen() {
   const q = useQuery({ queryKey: ['payment-methods', 'all'], queryFn: () => api.get<PaymentMethod[]>('/settings/payment-methods', { includeInactive: true }) });
   const [name, setName] = useState('');
   const invalidate = [['payment-methods']];
-  const create = useAction((n: string) => api.post('/settings/payment-methods', { name: n, sortOrder: (q.data?.length ?? 0) }), { invalidate, onSuccess: () => setName('') });
+  const create = useAction((n: string) => api.post('/settings/payment-methods', { name: n, sortOrder: (q.data?.length ?? 0) }), { success: 'Método de pago agregado', invalidate, onSuccess: () => setName('') });
   const toggle = useAction((m: PaymentMethod) => api.patch(`/settings/payment-methods/${m.id}`, { isActive: !m.isActive }), { invalidate });
 
   return (

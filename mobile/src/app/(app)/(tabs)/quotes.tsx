@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
+import { Badge, Button, EmptyState, Fab, FilterChips, IconBadge, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
 import { date, money } from '@/lib/format';
 import { QUOTE_STATUS } from '@/lib/labels';
 import { useDebounced, useList } from '@/lib/queries';
@@ -42,8 +42,9 @@ export default function QuotesScreen() {
           const s = QUOTE_STATUS[item.status];
           return (
             <ListItem
-              title={`${item.folio} · ${item.customer.name}`}
-              subtitle={`${date(item.createdAt)}${item.sale ? ` · Venta ${item.sale.folio}` : ''}`}
+              leading={<IconBadge icon="document-text-outline" />}
+              title={item.customer.name}
+              subtitle={`${item.folio} · ${date(item.createdAt)}${item.sale ? ` · Venta ${item.sale.folio}` : ''}`}
               badge={<Badge label={s.label} tone={s.tone} />}
               right={<Text variant="money">{money(item.total)}</Text>}
               onPress={() => router.push(`/quotes/${item.id}`)}

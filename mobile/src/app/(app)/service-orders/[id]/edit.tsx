@@ -5,6 +5,7 @@ import { ErrorState, Loading } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useDetail } from '@/lib/queries';
 import type { ServiceOrder } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 export default function EditServiceOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +35,7 @@ export default function EditServiceOrderScreen() {
           qc.invalidateQueries({ queryKey: ['service-order', id] }),
           qc.invalidateQueries({ queryKey: ['service-orders'] }),
         ]);
+        toast('Orden actualizada');
         router.back();
       }}
     />

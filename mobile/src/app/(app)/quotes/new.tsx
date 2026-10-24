@@ -4,6 +4,7 @@ import { QuoteForm } from '@/components/domain/QuoteForm';
 import { Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Customer, Quote } from '@/lib/types';
+import { toast } from '@/lib/toast';
 
 export default function NewQuoteScreen() {
   const { customerId } = useLocalSearchParams<{ customerId?: string }>();
@@ -31,6 +32,7 @@ export default function NewQuoteScreen() {
           qc.invalidateQueries({ queryKey: ['dashboard'] }),
           qc.invalidateQueries({ queryKey: ['customer'] }),
         ]);
+        toast(issue ? 'Cotización emitida' : 'Borrador guardado');
         router.replace(`/quotes/${quote.id}`);
       }}
     />

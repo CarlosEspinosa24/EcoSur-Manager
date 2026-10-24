@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar } from '@/components/ui';
+import { Badge, Button, EmptyState, Fab, FilterChips, IconBadge, ListItem, QueryList, SearchBar } from '@/components/ui';
 import { dateTime } from '@/lib/format';
-import { SERVICE_STATUS, SERVICE_TYPE } from '@/lib/labels';
+import { SERVICE_STATUS, SERVICE_TYPE, SERVICE_TYPE_ICON } from '@/lib/labels';
 import { useDebounced, useList } from '@/lib/queries';
 import type { ServiceOrderSummary } from '@/lib/types';
 import { spacing } from '@/theme';
@@ -45,8 +45,9 @@ export default function ServicesScreen() {
           const s = SERVICE_STATUS[o.status];
           return (
             <ListItem
-              title={`${SERVICE_TYPE[o.type]} · ${o.customer.name}`}
-              subtitle={`${o.folio} · ${o.scheduledAt ? dateTime(o.scheduledAt) : 'Sin fecha programada'}${o.assignedTo ? ` · ${o.assignedTo}` : ''}`}
+              leading={<IconBadge icon={SERVICE_TYPE_ICON[o.type as keyof typeof SERVICE_TYPE_ICON] ?? 'construct-outline'} />}
+              title={o.customer.name}
+              subtitle={`${SERVICE_TYPE[o.type]} · ${o.folio} · ${o.scheduledAt ? dateTime(o.scheduledAt) : 'Sin fecha programada'}${o.assignedTo ? ` · ${o.assignedTo}` : ''}`}
               badge={<Badge label={s.label} tone={s.tone} />}
               onPress={() => router.push(`/service-orders/${o.id}`)}
             />

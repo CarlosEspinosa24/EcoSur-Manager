@@ -9,30 +9,83 @@ import {
   StyleSheet,
   Text as RNText,
   TextProps,
+  TextStyle,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, font, radius, spacing, Tone, toneColors, TOUCH } from '@/theme';
+import {
+  colors,
+  component,
+  elevation,
+  fonts,
+  iconSize,
+  layout,
+  motion,
+  radius,
+  spacing,
+  Tone,
+  toneColors,
+  typography,
+} from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // ---------- Texto ----------
 
-type Variant = 'title' | 'subtitle' | 'body' | 'muted' | 'small' | 'label' | 'money';
+type Variant = 'display' | 'title' | 'subtitle' | 'body' | 'bodyStrong' | 'muted' | 'small' | 'label' | 'overline' | 'money' | 'moneyLarge';
 
 const variantStyle: Record<Variant, object> = {
-  title: { fontSize: font.xl, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: font.lg, fontWeight: '600', color: colors.text },
-  body: { fontSize: font.md, color: colors.text },
-  muted: { fontSize: font.sm, color: colors.textMuted },
-  small: { fontSize: font.xs, color: colors.textSoft },
-  label: { fontSize: font.sm, fontWeight: '600', color: colors.textMuted },
-  money: { fontSize: font.md, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  display: { ...typography.display, color: colors.text },
+  title: { ...typography.title, color: colors.text },
+  subtitle: { ...typography.subtitle, color: colors.text },
+  body: { ...typography.body, color: colors.text },
+  bodyStrong: { ...typography.bodyStrong, color: colors.text },
+  muted: { ...typography.muted, color: colors.textMuted },
+  small: { ...typography.small, color: colors.textSoft },
+  label: { ...typography.label, color: colors.textMuted },
+  overline: { ...typography.overline, color: colors.textSoft, textTransform: 'uppercase' },
+  money: { ...typography.money, color: colors.text, fontVariant: ['tabular-nums'] },
+  moneyLarge: { ...typography.moneyLarge, color: colors.text, fontVariant: ['tabular-nums'] },
+};
+
+/**
+ * Con fuentes personalizadas, Android ignora fontWeight (cada grosor es otro archivo).
+ * Traducimos el grosor pedido a la familia de Inter correspondiente.
+ */
+const WEIGHT_FAMILY: Record<string, string> = {
+  '500': fonts.bodyMedium,
+  '600': fonts.bodySemibold,
+  '700': fonts.bodyBold,
+  '800': fonts.bodyBold,
+  bold: fonts.bodyBold,
 };
 
 export function Text({ variant = 'body', style, ...props }: TextProps & { variant?: Variant }) {
-  return <RNText {...props} style={[variantStyle[variant], style]} />;
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const weightFamily = flat?.fontWeight && !flat.fontFamily ? WEIGHT_FAMILY[String(flat.fontWeight)] : undefined;
+  return (
+    <RNText
+      {...props}
+      style={[variantStyle[variant], style, weightFamily ? { fontFamily: weightFamily, fontWeight: 'normal' } : null]}
+    />
+  );
+}
+
+// ---------- Diseño adaptable ----------
+
+/** Márgenes y ancho máximo según el tamaño de pantalla (teléfono, tablet, escritorio). */
+export function useContentLayout() {
+  const { width } = useWindowDimensions();
+  const wide = width >= layout.wideBreakpoint;
+  return { wide, gutter: wide ? layout.gutterWide : layout.gutter, maxWidth: layout.contentMaxWidth };
+}
+
+/** Contenedor que centra el contenido y limita su ancho en pantallas grandes. */
+export function ContentWidth({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { maxWidth } = useContentLayout();
+  return <View style={[{ width: '100%', maxWidth, alignSelf: 'center' }, style]}>{children}</View>;
 }
 
 // ---------- Contenedores ----------
@@ -48,35 +101,33 @@ interface ScreenProps {
 }
 
 export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [] }: ScreenProps) {
-  const content = padded ? { padding: spacing.lg, gap: spacing.md } : undefined;
+  const { gutter, maxWidth } = useContentLayout();
+  const content: ViewStyle = { width: '100%', maxWidth, alignSelf: 'center', gap: spacing.md, ...(padded ? { padding: gutter } : null) };
   return (
     <SafeAreaView style={styles.screen} edges={edges}>
       {scroll ? (
         <ScrollView
-          contentContainerStyle={[content, { paddingBottom: 96 }]}
+          contentContainerStyle={[content, styles.scrollBottom]}
           keyboardShouldPersistTaps="handled"
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.brand]} />
-            ) : undefined
-          }
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.brand]} tintColor={colors.brand} /> : undefined}
         >
           {children}
         </ScrollView>
       ) : (
-        <View style={[{ flex: 1 }, content]}>{children}</View>
+        <View style={[styles.fill, content]}>{children}</View>
       )}
     </SafeAreaView>
   );
 }
 
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+export function Card({ children, style, onPress, accessibilityLabel }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; accessibilityLabel?: string }) {
   if (onPress) {
     return (
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }, style]}
         accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed, style]}
       >
         {children}
       </Pressable>
@@ -86,17 +137,17 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 }
 
 export function Row({ children, style, gap = spacing.sm }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+  return <View style={[styles.row, { gap }, style]}>{children}</View>;
 }
 
 export function Divider() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm }} />;
+  return <View style={styles.divider} />;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <Row style={{ justifyContent: 'space-between', marginTop: spacing.sm }}>
-      <Text variant="label" style={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>
+    <Row style={styles.sectionTitle}>
+      <Text variant="overline" accessibilityRole="header">
         {children}
       </Text>
       {action}
@@ -104,16 +155,28 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-/** Par etiqueta / valor para pantallas de detalle. */
-export function KeyValue({ label, value, strong }: { label: string; value?: ReactNode; strong?: boolean }) {
+/**
+ * Par etiqueta / valor para pantallas de detalle.
+ * `stacked` coloca el valor debajo (para textos largos como direcciones).
+ */
+export function KeyValue({ label, value, strong, stacked }: { label: string; value?: ReactNode; strong?: boolean; stacked?: boolean }) {
   if (value === null || value === undefined || value === '') return null;
+  const isText = typeof value === 'string' || typeof value === 'number';
+  if (stacked) {
+    return (
+      <View style={styles.kvStacked}>
+        <Text variant="small">{label}</Text>
+        {isText ? <Text>{value}</Text> : value}
+      </View>
+    );
+  }
   return (
-    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 4 }}>
-      <Text variant="muted" style={{ flexShrink: 0, marginRight: spacing.md }}>
+    <Row style={styles.kv}>
+      <Text variant="muted" style={styles.kvLabel}>
         {label}
       </Text>
-      {typeof value === 'string' || typeof value === 'number' ? (
-        <Text variant={strong ? 'money' : 'body'} style={{ flex: 1, textAlign: 'right' }}>
+      {isText ? (
+        <Text variant={strong ? 'money' : 'body'} style={styles.kvValue}>
           {value}
         </Text>
       ) : (
@@ -136,16 +199,17 @@ interface ButtonProps {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
+  accessibilityHint?: string;
 }
 
-const buttonColors: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: colors.brand, fg: colors.white, border: colors.brand },
-  secondary: { bg: colors.surface, fg: colors.brandDark, border: colors.border },
-  danger: { bg: colors.surface, fg: colors.danger, border: colors.danger },
-  ghost: { bg: 'transparent', fg: colors.brand, border: 'transparent' },
+const buttonColors: Record<ButtonVariant, { bg: string; bgPressed: string; fg: string; border: string }> = {
+  primary: { bg: colors.brand, bgPressed: colors.brandPressed, fg: colors.white, border: colors.brand },
+  secondary: { bg: colors.surface, bgPressed: colors.surfaceMuted, fg: colors.text, border: colors.border },
+  danger: { bg: colors.surface, bgPressed: colors.dangerSoft, fg: colors.danger, border: colors.dangerBorder },
+  ghost: { bg: 'transparent', bgPressed: colors.brandSoft, fg: colors.brand, border: 'transparent' },
 };
 
-export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, style, compact }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, style, compact, accessibilityHint }: ButtonProps) {
   const c = buttonColors[variant];
   const inactive = disabled || loading;
   return (
@@ -153,11 +217,19 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      hitSlop={compact ? 4 : 0}
       style={({ pressed }) => [
         styles.button,
-        compact && { minHeight: 40, paddingHorizontal: spacing.md },
-        { backgroundColor: c.bg, borderColor: c.border, opacity: inactive ? 0.55 : pressed ? 0.85 : 1 },
+        compact && styles.buttonCompact,
+        {
+          backgroundColor: pressed ? c.bgPressed : c.bg,
+          borderColor: c.border,
+          opacity: inactive ? 0.5 : 1,
+          transform: [{ scale: pressed && !inactive ? motion.pressedScale : 1 }],
+        },
+        variant === 'primary' && !inactive && elevation.sm,
         style,
       ]}
     >
@@ -165,24 +237,26 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
         <ActivityIndicator color={c.fg} />
       ) : (
         <>
-          {icon && <Ionicons name={icon} size={20} color={c.fg} />}
-          <RNText style={{ color: c.fg, fontSize: font.md, fontWeight: '600' }}>{title}</RNText>
+          {icon && <Ionicons name={icon} size={compact ? iconSize.sm + 2 : iconSize.md} color={c.fg} />}
+          <RNText style={[styles.buttonText, compact && styles.buttonTextCompact, { color: c.fg }]} numberOfLines={1}>
+            {title}
+          </RNText>
         </>
       )}
     </Pressable>
   );
 }
 
-export function IconButton({ icon, onPress, label, color = colors.brandDark }: { icon: IconName; onPress: () => void; label: string; color?: string }) {
+export function IconButton({ icon, onPress, label, color = colors.text }: { icon: IconName; onPress: () => void; label: string; color?: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
-      style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: colors.neutralSoft }]}
+      hitSlop={6}
+      style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: colors.surfaceMuted }]}
     >
-      <Ionicons name={icon} size={22} color={color} />
+      <Ionicons name={icon} size={iconSize.lg - 2} color={color} />
     </Pressable>
   );
 }
@@ -194,28 +268,97 @@ export function Fab({ icon = 'add', onPress, label }: { icon?: IconName; onPress
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [styles.fab, pressed && { backgroundColor: colors.brandPressed, transform: [{ scale: motion.pressedScale }] }]}
     >
-      <Ionicons name={icon} size={24} color={colors.white} />
-      <RNText style={{ color: colors.white, fontWeight: '700', fontSize: font.md }}>{label}</RNText>
+      <Ionicons name={icon} size={iconSize.lg} color={colors.white} />
+      <RNText style={styles.fabText}>{label}</RNText>
     </Pressable>
   );
 }
 
 // ---------- Indicadores ----------
 
+/** Estado con punto + texto (el color nunca es el único indicador). */
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
   const c = toneColors[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: c.bg }]}>
-      <RNText style={{ color: c.fg, fontSize: font.xs, fontWeight: '700' }}>{label}</RNText>
+    <View style={[styles.badge, { backgroundColor: c.bg }]} accessibilityLabel={`Estado: ${label}`}>
+      <View style={[styles.badgeDot, { backgroundColor: c.fg }]} />
+      <RNText style={[styles.badgeText, { color: c.fg }]}>{label}</RNText>
+    </View>
+  );
+}
+
+/** Ícono dentro de un círculo suave (encabezados de lista y menús). */
+export function IconBadge({ icon, tone = 'brand', size = 40 }: { icon: IconName; tone?: 'brand' | Tone; size?: number }) {
+  const c = tone === 'brand' ? { bg: colors.brandSoft, fg: colors.brand } : toneColors[tone];
+  return (
+    <View style={[styles.iconBadge, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg }]} importantForAccessibility="no-hide-descendants">
+      <Ionicons name={icon} size={size * 0.5} color={c.fg} />
+    </View>
+  );
+}
+
+/** Iniciales del cliente para reconocerlo rápido en listas. */
+export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+  return (
+    <View style={[styles.iconBadge, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.brandSoft }]} importantForAccessibility="no-hide-descendants">
+      <RNText style={[styles.avatarText, { fontSize: size * 0.38 }]}>{initials || '·'}</RNText>
+    </View>
+  );
+}
+
+/**
+ * Encabezado de pantallas de detalle: dato principal, estado, importe y acciones.
+ * Evita repetir el título que ya muestra la barra superior.
+ */
+export function DetailHeader({
+  overline,
+  title,
+  subtitle,
+  badge,
+  amount,
+  amountLabel,
+  children,
+}: {
+  overline?: string;
+  title: string;
+  subtitle?: string | null;
+  badge?: ReactNode;
+  amount?: string;
+  amountLabel?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.detailHeader}>
+      <Row style={styles.detailTop}>
+        <View style={styles.flex}>
+          {overline && <Text variant="overline">{overline}</Text>}
+          <Text variant="title">{title}</Text>
+          {subtitle ? <Text variant="muted">{subtitle}</Text> : null}
+        </View>
+        {badge}
+      </Row>
+      {amount !== undefined && (
+        <View>
+          {amountLabel && <Text variant="small">{amountLabel}</Text>}
+          <Text variant="moneyLarge">{amount}</Text>
+        </View>
+      )}
+      {children}
     </View>
   );
 }
 
 export function Loading({ label = 'Cargando…' }: { label?: string }) {
   return (
-    <View style={styles.center} accessibilityLiveRegion="polite">
+    <View style={styles.center} accessibilityLiveRegion="polite" accessibilityLabel={label}>
       <ActivityIndicator size="large" color={colors.brand} />
       <Text variant="muted">{label}</Text>
     </View>
@@ -225,8 +368,11 @@ export function Loading({ label = 'Cargando…' }: { label?: string }) {
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={styles.center}>
-      <Ionicons name="cloud-offline-outline" size={44} color={colors.danger} />
-      <Text variant="body" style={{ textAlign: 'center' }}>
+      <IconBadge icon="cloud-offline-outline" tone="danger" size={64} />
+      <Text variant="subtitle" style={styles.centerText}>
+        No se pudo cargar
+      </Text>
+      <Text variant="muted" style={styles.centerText}>
         {message}
       </Text>
       {onRetry && <Button title="Reintentar" icon="refresh" variant="secondary" onPress={onRetry} />}
@@ -237,12 +383,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function EmptyState({ icon = 'file-tray-outline', title, hint, action }: { icon?: IconName; title: string; hint?: string; action?: ReactNode }) {
   return (
     <View style={styles.center}>
-      <Ionicons name={icon} size={44} color={colors.textSoft} />
-      <Text variant="subtitle" style={{ textAlign: 'center' }}>
+      <IconBadge icon={icon} tone="neutral" size={64} />
+      <Text variant="subtitle" style={styles.centerText}>
         {title}
       </Text>
       {hint && (
-        <Text variant="muted" style={{ textAlign: 'center' }}>
+        <Text variant="muted" style={[styles.centerText, styles.hint]}>
           {hint}
         </Text>
       )}
@@ -251,28 +397,49 @@ export function EmptyState({ icon = 'file-tray-outline', title, hint, action }: 
   );
 }
 
+const BANNER_ICON: Record<Tone, IconName> = {
+  info: 'information-circle-outline',
+  warning: 'alert-circle-outline',
+  danger: 'close-circle-outline',
+  success: 'checkmark-circle-outline',
+  neutral: 'information-circle-outline',
+};
+
 export function Banner({ tone = 'info', text }: { tone?: Tone; text: string }) {
   const c = toneColors[tone];
   return (
-    <View style={{ backgroundColor: c.bg, padding: spacing.md, borderRadius: radius.md }}>
-      <Text style={{ color: c.fg, fontSize: font.sm }}>{text}</Text>
+    <View style={[styles.banner, { backgroundColor: c.bg }]} accessibilityRole={tone === 'danger' ? 'alert' : undefined}>
+      <Ionicons name={BANNER_ICON[tone]} size={iconSize.md} color={c.fg} />
+      <Text style={[typography.muted, styles.flex, { color: c.fg }]}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  fill: { flex: 1 },
+  flex: { flex: 1 },
+  scrollBottom: { paddingBottom: 112 },
+  row: { flexDirection: 'row', alignItems: 'center' },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderRadius: component.card.radius,
+    padding: component.card.padding,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    ...elevation.sm,
   },
+  cardPressed: { backgroundColor: colors.surfaceMuted, transform: [{ scale: 0.995 }] },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm },
+  sectionTitle: { justifyContent: 'space-between', marginTop: spacing.md, minHeight: 32 },
+  kv: { justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: spacing.xs },
+  kvLabel: { flexShrink: 0, marginRight: spacing.md },
+  kvValue: { flex: 1, textAlign: 'right' },
+  kvStacked: { gap: spacing.xxs, paddingVertical: spacing.xs },
   button: {
-    minHeight: TOUCH,
-    borderRadius: radius.md,
+    minHeight: component.button.height,
+    borderRadius: component.button.radius,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,
     flexDirection: 'row',
@@ -280,13 +447,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  buttonCompact: { minHeight: component.button.compactHeight, paddingHorizontal: spacing.md },
+  buttonText: { ...typography.bodyStrong, fontSize: 15 },
+  buttonTextCompact: { fontSize: 14 },
+  iconButton: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   fab: {
     position: 'absolute',
     right: spacing.lg,
@@ -298,12 +462,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
+    ...elevation.lg,
   },
-  badge: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, minHeight: 240 },
+  fabText: { ...typography.bodyStrong, color: colors.white },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  badgeText: { ...typography.label, fontSize: 12, lineHeight: 16 },
+  iconBadge: { alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: typography.subtitle.fontFamily, color: colors.brand },
+  detailHeader: { gap: spacing.md, paddingVertical: spacing.xs },
+  detailTop: { alignItems: 'flex-start', gap: spacing.md },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, minHeight: 280 },
+  centerText: { textAlign: 'center' },
+  hint: { maxWidth: 320 },
+  banner: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', padding: spacing.md, borderRadius: radius.md },
 });
+

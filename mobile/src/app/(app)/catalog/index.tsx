@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, EmptyState, Fab, FilterChips, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
+import { Badge, Button, EmptyState, Fab, FilterChips, IconBadge, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
 import { money } from '@/lib/format';
 import { ITEM_STATUS, ITEM_TYPE } from '@/lib/labels';
 import { useDebounced, useList } from '@/lib/queries';
@@ -48,6 +48,7 @@ export default function CatalogScreen() {
         }
         renderItem={(i) => (
           <ListItem
+            leading={<IconBadge icon={i.type === 'SERVICE' ? 'construct-outline' : 'cube-outline'} />}
             title={i.name}
             subtitle={[ITEM_TYPE[i.type], i.category?.name, i.brand, i.model].filter(Boolean).join(' · ')}
             badge={i.status !== 'ACTIVE' ? <Badge label={ITEM_STATUS[i.status].label} tone={ITEM_STATUS[i.status].tone} /> : undefined}

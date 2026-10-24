@@ -70,3 +70,12 @@ export const ITEM_STATUS: LabelMap = {
   UNAVAILABLE: { label: 'No disponible', tone: 'warning' },
   DISCONTINUED: { label: 'Descontinuado', tone: 'neutral' },
 };
+
+/** Ícono representativo por tipo de trabajo (Ionicons). */
+export const SERVICE_TYPE_ICON = {
+  INSTALLATION: 'hammer-outline',
+  MAINTENANCE: 'construct-outline',
+  REPAIR: 'build-outline',
+  INSPECTION: 'search-outline',
+  OTHER: 'ellipsis-horizontal-circle-outline',
+} as const;

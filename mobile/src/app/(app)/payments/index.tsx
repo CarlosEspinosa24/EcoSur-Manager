@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, EmptyState, FilterChips, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
+import { Badge, EmptyState, FilterChips, IconBadge, ListItem, QueryList, SearchBar, Text } from '@/components/ui';
 import { dateTime, money } from '@/lib/format';
 import { useDebounced, useList } from '@/lib/queries';
 import type { Payment } from '@/lib/types';
@@ -34,8 +34,9 @@ export default function PaymentsScreen() {
       }
       renderItem={(p) => (
         <ListItem
-          title={`${p.folio} · ${p.customer?.name ?? ''}`}
-          subtitle={`${dateTime(p.paidAt)} · ${p.methodName} · venta ${p.sale?.folio ?? ''}`}
+          leading={<IconBadge icon="cash-outline" tone={p.status === 'CANCELLED' ? 'neutral' : 'brand'} />}
+          title={p.customer?.name ?? p.folio}
+          subtitle={`${p.folio} · ${dateTime(p.paidAt)} · ${p.methodName} · venta ${p.sale?.folio ?? ''}`}
           badge={p.status === 'CANCELLED' ? <Badge label="Cancelado" tone="danger" /> : undefined}
           right={<Text variant="money">{money(p.amount)}</Text>}
           onPress={() => router.push(`/payments/${p.id}`)}

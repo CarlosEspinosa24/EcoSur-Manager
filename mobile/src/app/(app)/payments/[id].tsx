@@ -3,15 +3,15 @@ import { useState } from 'react';
 import { DocumentActions } from '@/components/domain/DocumentActions';
 import {
   Badge,
+  DetailHeader,
+  Divider,
   Banner,
   Button,
   Card,
   ErrorState,
   KeyValue,
   Loading,
-  Row,
   Screen,
-  Text,
   TextPromptDialog,
 } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
@@ -27,6 +27,7 @@ export default function PaymentDetailScreen() {
   const q = useDetail<PaymentDetail>(key, `/payments/${id}`);
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancel = useAction((reason: string) => api.post(`/payments/${id}/cancel`, { reason }), {
+    success: 'Pago cancelado; saldo recalculado',
     invalidate: [key, ['payments'], ['sale'], ['sales'], ['customer']],
     onSuccess: () => setCancelOpen(false),
   });
@@ -39,16 +40,17 @@ export default function PaymentDetailScreen() {
     <Screen>
       <Stack.Screen options={{ title: p.folio }} />
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="title">{money(p.amount)}</Text>
-          {p.status === 'VALID' ? <Badge label="Válido" tone="success" /> : <Badge label="Cancelado" tone="danger" />}
-        </Row>
-        <KeyValue label="Folio" value={p.folio} />
-        <KeyValue label="Cliente" value={p.customer?.name} />
+        <DetailHeader
+          overline="Pago recibido"
+          title={p.customer?.name ?? p.folio}
+          badge={p.status === 'VALID' ? <Badge label="Válido" tone="success" /> : <Badge label="Cancelado" tone="danger" />}
+          amount={money(p.amount)}
+        />
+        <Divider />
         <KeyValue label="Fecha" value={dateTime(p.paidAt)} />
         <KeyValue label="Método" value={p.methodName} />
         <KeyValue label="Referencia" value={p.reference} />
-        <KeyValue label="Notas" value={p.notes} />
+        <KeyValue label="Notas" value={p.notes} stacked />
         <KeyValue label="Saldo actual de la venta" value={money(p.sale.balance)} />
         <Button compact variant="secondary" icon="cart-outline" title={`Ver venta ${p.sale.folio}`} onPress={() => router.push(`/sales/${p.sale.id}`)} />
       </Card>

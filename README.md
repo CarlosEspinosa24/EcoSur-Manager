@@ -51,6 +51,7 @@ Guía detallada: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 - [API](docs/API.md) · colección de pruebas: [docs/api.http](docs/api.http)
 - [Instalación](docs/INSTALLATION.md) · [Despliegue](docs/DEPLOYMENT.md)
 - [Pruebas](docs/TESTING.md) · [Guía de usuario](docs/USER_GUIDE.md)
+- [Sistema de diseño](docs/DESIGN_SYSTEM.md)
 
 ## Avisos importantes
 

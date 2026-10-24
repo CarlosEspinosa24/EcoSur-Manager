@@ -105,7 +105,8 @@ export function QueryList<T extends { id: string }>({ query, renderItem, empty, 
           <View style={[styles.separator, { maxWidth: maxWidth - gutter * 2 }]} />
         </View>
       )}
-      ListEmptyComponent={<>{empty}</>}
+      // FlatList clona este elemento para agregarle onLayout y style: debe ser un View, no un Fragment.
+      ListEmptyComponent={<View>{empty}</View>}
       contentContainerStyle={styles.listContent}
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} colors={[colors.brand]} tintColor={colors.brand} />}
       keyboardShouldPersistTaps="handled"

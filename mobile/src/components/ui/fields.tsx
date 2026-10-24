@@ -142,7 +142,7 @@ export function Segmented<V extends string>({
 }) {
   return (
     <View style={{ gap: 4 }}>
-      {label && <Text variant="label">{label}</Text>}
+      {!!label && <Text variant="label">{label}</Text>}
       <View style={styles.segmented}>
         {options.map((o) => {
           const active = o.value === value;
@@ -200,7 +200,7 @@ export function SelectField<V extends string>({
         <Text style={{ color: selected ? colors.text : colors.textSoft, flex: 1 }}>{selected?.label ?? placeholder}</Text>
         <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
       </Pressable>
-      {error && <FieldError message={error} />}
+      {!!error && <FieldError message={error} />}
       <PickerModal
         visible={open}
         title={label}
@@ -211,7 +211,7 @@ export function SelectField<V extends string>({
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text>{o.label}</Text>
-              {o.hint && <Text variant="small">{o.hint}</Text>}
+              {!!o.hint && <Text variant="small">{o.hint}</Text>}
             </View>
             {o.value === value && <Ionicons name="checkmark" size={20} color={colors.brand} />}
           </Row>
@@ -365,7 +365,7 @@ export function DateField({
           {required ? ' *' : ''}
         </Text>
         <WebDateInput label={label} value={value} onChange={onChange} mode={mode} />
-        {error && <FieldError message={error} />}
+        {!!error && <FieldError message={error} />}
       </View>
     );
   }
@@ -390,7 +390,7 @@ export function DateField({
         </Pressable>
         {clearable && value ? <IconButton icon="close" label="Quitar fecha" onPress={() => onChange(null)} /> : null}
       </Row>
-      {error && <FieldError message={error} />}
+      {!!error && <FieldError message={error} />}
       {iosOpen && (
         <View>
           <DateTimePicker
@@ -411,7 +411,7 @@ export function SwitchRow({ label, value, onChange, hint }: { label: string; val
     <Row style={{ justifyContent: 'space-between', minHeight: TOUCH }}>
       <View style={{ flex: 1 }}>
         <Text>{label}</Text>
-        {hint && <Text variant="small">{hint}</Text>}
+        {!!hint && <Text variant="small">{hint}</Text>}
       </View>
       <Switch
         value={value}
@@ -490,7 +490,7 @@ export function ChoiceChips({
   if (!options.length) return null;
   return (
     <View style={{ gap: 6 }}>
-      {label && <Text variant="label">{label}</Text>}
+      {!!label && <Text variant="label">{label}</Text>}
       <View style={styles.chipWrap}>
         {options.map((o) => {
           const active = selected.includes(o);
@@ -508,7 +508,7 @@ export function ChoiceChips({
           );
         })}
       </View>
-      {hint && <Text variant="small">{hint}</Text>}
+      {!!hint && <Text variant="small">{hint}</Text>}
     </View>
   );
 }
@@ -557,7 +557,7 @@ export function OptionListEditor({
         </View>
         <Button compact title="Agregar" icon="add" onPress={add} disabled={!draft.trim()} />
       </Row>
-      {hint && <Text variant="small">{hint}</Text>}
+      {!!hint && <Text variant="small">{hint}</Text>}
     </View>
   );
 }

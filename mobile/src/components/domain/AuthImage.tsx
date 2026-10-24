@@ -1,10 +1,12 @@
-import { Image, ImageStyle, StyleProp } from 'react-native';
+import { Image, ImageStyle } from 'expo-image';
+import type { StyleProp } from 'react-native';
 import { API_URL } from '@/lib/config';
 import { useSession } from '@/lib/session';
 
 /**
  * Imagen servida por un endpoint protegido: envía el token en la cabecera,
  * así los archivos privados nunca tienen URLs públicas.
+ * Usa expo-image (caché en memoria y disco, mejor rendimiento en listas).
  */
 export function AuthImage({ path, style, version }: { path: string; style: StyleProp<ImageStyle>; version?: string | number }) {
   const token = useSession((s) => s.accessToken);
@@ -15,7 +17,9 @@ export function AuthImage({ path, style, version }: { path: string; style: Style
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       }}
       style={style}
-      resizeMode="cover"
+      contentFit="cover"
+      cachePolicy="memory-disk"
+      transition={150}
       accessibilityIgnoresInvertColors
     />
   );

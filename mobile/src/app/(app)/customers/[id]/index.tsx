@@ -87,8 +87,8 @@ export default function CustomerDetailScreen() {
         <KeyValue label="Referencias" value={c.locationReferences} stacked />
         <KeyValue label="Notas" value={c.notes} stacked />
         <Row style={{ flexWrap: 'wrap', marginTop: 4 }}>
-          {c.phone && <Button compact variant="secondary" icon="call-outline" title="Llamar" onPress={() => void Linking.openURL(`tel:${c.phone}`)} />}
-          {c.phone && (
+          {!!c.phone && <Button compact variant="secondary" icon="call-outline" title="Llamar" onPress={() => void Linking.openURL(`tel:${c.phone}`)} />}
+          {!!c.phone && (
             <Button compact variant="secondary" icon="logo-whatsapp" title="WhatsApp" onPress={() => void Linking.openURL(`https://wa.me/${c.phone!.replace(/\D/g, '').replace(/^(\d{10})$/, '52$1')}`)} />
           )}
         </Row>

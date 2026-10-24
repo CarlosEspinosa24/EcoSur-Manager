@@ -54,7 +54,7 @@ export default function CatalogItemScreen() {
             )}
             <Row>
               <Button title={item.imagePath ? 'Cambiar' : 'Subir imagen'} icon="image-outline" variant="secondary" style={{ flex: 1 }} loading={upload.isPending} onPress={() => upload.mutate()} />
-              {item.imagePath && (
+              {!!item.imagePath && (
                 <Button
                   title="Quitar"
                   icon="trash-outline"

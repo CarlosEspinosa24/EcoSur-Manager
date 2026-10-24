@@ -65,6 +65,8 @@ Todos los pares texto/fondo cumplen WCAG AA (≥ 4.5:1). Por ejemplo: texto prin
 3. Las acciones destructivas usan `danger`, van separadas y piden confirmación.
 4. Todo control con solo ícono lleva `accessibilityLabel`.
 5. Toda acción que guarda algo confirma con `toast()` o la opción `success` de `useAction`.
+6. En JSX, condiciona con booleanos: `{!!texto && <Text>…</Text>}`. Un texto vacío (`''`) o un `0` sin `!!` hace fallar React Native (regla `rendering-no-falsy-and` de vercel-react-native-skills).
+7. Las imágenes se muestran con `expo-image` (caché en memoria y disco), y los formateadores `Intl` se crean una sola vez fuera de los componentes.
 
 ## Revisión visual
 

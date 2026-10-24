@@ -45,7 +45,7 @@ export function CustomerPicker({
         <Text style={{ flex: 1, color: value ? colors.text : colors.textSoft }}>{value?.name ?? 'Elegir cliente'}</Text>
         {!disabled && <Ionicons name="chevron-down" size={18} color={colors.textMuted} />}
       </Pressable>
-      {error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
+      {!!error && <Text style={{ color: colors.danger, fontSize: font.xs }}>{error}</Text>}
       <PickerModal
         visible={open}
         title="Elegir cliente"

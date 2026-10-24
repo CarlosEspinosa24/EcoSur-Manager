@@ -110,8 +110,8 @@ export default function ServiceOrderDetailScreen() {
         <KeyValue label="Iniciada" value={o.startedAt ? dateTime(o.startedAt) : undefined} />
         <KeyValue label="Finalizada" value={o.completedAt ? dateTime(o.completedAt) : undefined} />
         <Row style={{ flexWrap: 'wrap' }}>
-          {o.customer.phone && <Button compact variant="secondary" icon="call-outline" title="Llamar" onPress={() => void Linking.openURL(`tel:${o.customer.phone}`)} />}
-          {o.serviceAddress && <Button compact variant="secondary" icon="navigate-outline" title="Mapa" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.serviceAddress!)}`)} />}
+          {!!o.customer.phone && <Button compact variant="secondary" icon="call-outline" title="Llamar" onPress={() => void Linking.openURL(`tel:${o.customer.phone}`)} />}
+          {!!o.serviceAddress && <Button compact variant="secondary" icon="navigate-outline" title="Mapa" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.serviceAddress!)}`)} />}
           {o.sale && <Button compact variant="secondary" icon="cart-outline" title={o.sale.folio} onPress={() => router.push(`/sales/${o.sale!.id}`)} />}
         </Row>
       </Card>
@@ -167,7 +167,7 @@ export default function ServiceOrderDetailScreen() {
                 {m.unitPrice ? ` × ${money(m.unitPrice)}` : ' · sin precio'}
               </Text>
             </View>
-            {m.unitPrice && <Text variant="money">{money(Number(m.unitPrice) * Number(m.quantity))}</Text>}
+            {!!m.unitPrice && <Text variant="money">{money(Number(m.unitPrice) * Number(m.quantity))}</Text>}
           </Row>
         ))}
         {materialsTotal.data && (

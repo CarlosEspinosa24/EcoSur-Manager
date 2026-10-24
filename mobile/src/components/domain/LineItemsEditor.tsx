@@ -157,7 +157,7 @@ export function LineItemsEditor({ lines, onChange }: { lines: DraftLine[]; onCha
                   {l.discountType === 'PERCENT' && l.discountValue ? ` · −${l.discountValue} %` : ''}
                   {l.discountType === 'AMOUNT' && l.discountValue ? ` · −${money(l.discountValue)}` : ''}
                 </Text>
-                {l.catalogPrice && Number(l.catalogPrice) !== Number(l.unitPrice) && (
+                {!!l.catalogPrice && Number(l.catalogPrice) !== Number(l.unitPrice) && (
                   <Text variant="small">Precio especial (catálogo: {money(l.catalogPrice)})</Text>
                 )}
                 {p && Number(p.taxRate) > 0 && <Text variant="small">{p.taxName} incluido</Text>}

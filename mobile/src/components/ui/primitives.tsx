@@ -237,7 +237,7 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
         <ActivityIndicator color={c.fg} />
       ) : (
         <>
-          {icon && <Ionicons name={icon} size={compact ? iconSize.sm + 2 : iconSize.md} color={c.fg} />}
+          {!!icon && <Ionicons name={icon} size={compact ? iconSize.sm + 2 : iconSize.md} color={c.fg} />}
           <RNText style={[styles.buttonText, compact && styles.buttonTextCompact, { color: c.fg }]} numberOfLines={1}>
             {title}
           </RNText>
@@ -339,7 +339,7 @@ export function DetailHeader({
     <View style={styles.detailHeader}>
       <Row style={styles.detailTop}>
         <View style={styles.flex}>
-          {overline && <Text variant="overline">{overline}</Text>}
+          {!!overline && <Text variant="overline">{overline}</Text>}
           <Text variant="title">{title}</Text>
           {subtitle ? <Text variant="muted">{subtitle}</Text> : null}
         </View>
@@ -347,7 +347,7 @@ export function DetailHeader({
       </Row>
       {amount !== undefined && (
         <View>
-          {amountLabel && <Text variant="small">{amountLabel}</Text>}
+          {!!amountLabel && <Text variant="small">{amountLabel}</Text>}
           <Text variant="moneyLarge">{amount}</Text>
         </View>
       )}
@@ -387,7 +387,7 @@ export function EmptyState({ icon = 'file-tray-outline', title, hint, action }: 
       <Text variant="subtitle" style={styles.centerText}>
         {title}
       </Text>
-      {hint && (
+      {!!hint && (
         <Text variant="muted" style={[styles.centerText, styles.hint]}>
           {hint}
         </Text>

@@ -64,8 +64,8 @@ export default function LoginScreen() {
               <Text variant="title">Iniciar sesión</Text>
               <Text variant="muted">Ingresa con tu cuenta de administrador.</Text>
             </View>
-            {notice && <Banner tone="warning" text={notice} />}
-            {error && <Banner tone="danger" text={error} />}
+            {!!notice && <Banner tone="warning" text={notice} />}
+            {!!error && <Banner tone="danger" text={error} />}
             <FormText
               control={control}
               name="email"

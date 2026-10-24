@@ -102,7 +102,7 @@ function BusinessForm({ settings }: { settings: BusinessSettings }) {
         )}
         <Row>
           <Button title={settings.logoPath ? 'Cambiar' : 'Subir logotipo'} icon="image-outline" variant="secondary" style={{ flex: 1 }} loading={uploadLogo.isPending} onPress={() => uploadLogo.mutate()} />
-          {settings.logoPath && (
+          {!!settings.logoPath && (
             <Button title="Quitar" icon="trash-outline" variant="danger" style={{ flex: 1 }} loading={removeLogo.isPending}
               onPress={async () => { if (await confirm('Quitar logotipo', '¿Eliminar el logotipo de los documentos?', 'Quitar', true)) removeLogo.mutate(); }} />
           )}

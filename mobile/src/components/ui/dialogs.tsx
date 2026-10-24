@@ -75,7 +75,7 @@ function PromptBody({
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
         <View style={styles.sheet}>
           <Text variant="subtitle">{title}</Text>
-          {message && <Text variant="muted">{message}</Text>}
+          {!!message && <Text variant="muted">{message}</Text>}
           <TextField label={label} value={text} onChangeText={setText} multiline autoFocus required />
           <Row style={{ justifyContent: 'flex-end' }}>
             <Button title="Volver" variant="ghost" onPress={onCancel} compact />

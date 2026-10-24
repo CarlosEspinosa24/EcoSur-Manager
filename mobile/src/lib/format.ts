@@ -40,15 +40,13 @@ export const dateTime = (iso: string | null | undefined) =>
   iso ? dateTimeFmt.format(new Date(iso)) : '—';
 
 /** Fecha sin hora ("2026-11-07" o "2026-11-07T00:00:00.000Z") → "7 nov 2026" sin recorrer el día. */
+// Formateador creado una sola vez (crear Intl.* en cada llamada es costoso).
+const dateOnlyFmt = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+
 export const dateOnly = (value: string | null | undefined) => {
   if (!value) return '—';
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
-  return new Intl.DateTimeFormat('es-MX', {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(Date.UTC(y, m - 1, d)));
+  return dateOnlyFmt.format(new Date(Date.UTC(y, m - 1, d)));
 };
 
 /** Fecha local de hoy en México como 'AAAA-MM-DD'. */

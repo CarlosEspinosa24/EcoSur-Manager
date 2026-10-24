@@ -59,8 +59,8 @@ const QUICK_ACTIONS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'Buscar', icon: 'search-outline', href: '/search' },
 ];
 
-const todayLong = () =>
-  new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+const longDateFmt = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long' });
+const todayLong = () => longDateFmt.format(new Date());
 
 export default function DashboardScreen() {
   const user = useSession((s) => s.user);

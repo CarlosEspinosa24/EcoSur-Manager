@@ -174,7 +174,7 @@ export function StatTile({
       style={({ pressed }) => [styles.tile, pressed && styles.itemPressed]}
     >
       <Row gap={6}>
-        {icon && <Ionicons name={icon} size={iconSize.sm} color={accent} />}
+        {!!icon && <Ionicons name={icon} size={iconSize.sm} color={accent} />}
         <Text variant="muted" style={styles.flex}>
           {label}
         </Text>
@@ -182,7 +182,7 @@ export function StatTile({
       <Text variant="money" style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      {hint && <Text variant="small">{hint}</Text>}
+      {!!hint && <Text variant="small">{hint}</Text>}
     </Pressable>
   );
 }

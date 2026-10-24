@@ -70,7 +70,7 @@ export default function WarrantyDetailScreen() {
       <SectionTitle>Condiciones de cobertura</SectionTitle>
       <Card>
         <Text>{w.coverage ?? 'Sin condiciones registradas.'}</Text>
-        {w.notes && <Text variant="muted">{w.notes}</Text>}
+        {!!w.notes && <Text variant="muted">{w.notes}</Text>}
       </Card>
 
       <DocumentActions path={`/warranties/${id}/pdf`} filename={`${w.folio}.pdf`} />
@@ -87,7 +87,7 @@ export default function WarrantyDetailScreen() {
               <Badge label={CLAIM_STATUS[c.status].label} tone={CLAIM_STATUS[c.status].tone} />
             </Row>
             <Text>{c.description}</Text>
-            {c.resolution && <Text variant="muted">Resolución: {c.resolution}</Text>}
+            {!!c.resolution && <Text variant="muted">Resolución: {c.resolution}</Text>}
             {(c.status === 'OPEN' || c.status === 'IN_PROGRESS') && (
               <SelectField
                 label="Actualizar estado"

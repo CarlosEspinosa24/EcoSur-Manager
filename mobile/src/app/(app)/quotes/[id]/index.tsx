@@ -118,21 +118,21 @@ export default function QuoteDetailScreen() {
       <SectionTitle>Conceptos</SectionTitle>
       <LinesSummary items={quote.items} totals={quote} />
 
-      {(quote.installationAddress || quote.installationDetails) && (
+      {!!(quote.installationAddress || quote.installationDetails) && (
         <>
           <SectionTitle>Instalación</SectionTitle>
           <Card>
             <KeyValue label="Domicilio" value={quote.installationAddress} stacked />
-            {quote.installationDetails && <Text>{quote.installationDetails}</Text>}
+            {!!quote.installationDetails && <Text>{quote.installationDetails}</Text>}
           </Card>
         </>
       )}
-      {(quote.notes || quote.terms) && (
+      {!!(quote.notes || quote.terms) && (
         <>
           <SectionTitle>Observaciones y condiciones</SectionTitle>
           <Card>
-            {quote.notes && <Text>{quote.notes}</Text>}
-            {quote.terms && <Text variant="muted">{quote.terms}</Text>}
+            {!!quote.notes && <Text>{quote.notes}</Text>}
+            {!!quote.terms && <Text variant="muted">{quote.terms}</Text>}
           </Card>
         </>
       )}

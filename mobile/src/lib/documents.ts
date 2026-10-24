@@ -2,8 +2,8 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { startActivityAsync } from 'expo-intent-launcher';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
-import { ApiError, freshAccessToken } from './api';
-import { API_URL } from './config';
+import { ApiError, apiFetch, freshAccessToken } from './api';
+import { getApiUrl } from './config';
 
 /**
  * Descarga un archivo protegido (PDF o CSV, con el token de sesión) a la caché del teléfono.
@@ -19,7 +19,7 @@ export async function downloadFile(path: string, filename: string): Promise<File
   if (target.exists) target.delete();
 
   try {
-    const task = File.createDownloadTask(`${API_URL}${path}`, target, {
+    const task = File.createDownloadTask(`${getApiUrl()}${path}`, target, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const file = await task.downloadAsync();
@@ -36,12 +36,7 @@ export async function downloadFile(path: string, filename: string): Promise<File
  */
 async function openInBrowser(path: string, filename: string, download: boolean) {
   const token = await freshAccessToken();
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  } catch {
-    throw new ApiError(0, 'DOWNLOAD_FAILED', 'No se pudo descargar el documento. Revisa tu conexión.');
-  }
+  const res = await apiFetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} }, 60_000);
   if (!res.ok) throw new ApiError(res.status, 'DOWNLOAD_FAILED', 'No se pudo descargar el documento.');
   const url = URL.createObjectURL(await res.blob());
   if (download) {

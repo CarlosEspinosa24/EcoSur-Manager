@@ -81,7 +81,7 @@ copy .env.example .env        # contiene EXPO_PUBLIC_API_URL=auto
 npm install
 ```
 
-Con `EXPO_PUBLIC_API_URL=auto`, la app usa la misma IP desde la que Expo Go la cargó (la de tu PC) y el puerto 3000. **No hay que editar nada al cambiar de red Wi‑Fi.** Solo escribe una URL fija si usas un emulador (`http://10.0.2.2:3000/api/v1`) o un servidor publicado.
+Con `EXPO_PUBLIC_API_URL=auto`, la app usa la misma IP desde la que Expo Go la cargó (la de tu PC) y el puerto 3000. **No hay que editar nada al cambiar de red Wi‑Fi.** Solo escribe una URL fija para una compilación con servidor publicado (`https://…`). La app instalada (APK) no usa este valor: la dirección del servidor se escribe en la propia app ([modo local → Android](LOCAL_MODE.md#conectar-la-app-android)).
 
 ## 5. Arranque diario: un solo comando
 

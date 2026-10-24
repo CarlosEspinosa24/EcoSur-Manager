@@ -55,7 +55,7 @@ Guía detallada: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 - [Arquitectura](docs/ARCHITECTURE.md) · [Decisiones técnicas](docs/DECISIONS.md)
 - [Base de datos y diagrama ER](docs/DATABASE.md)
 - [API](docs/API.md) · colección de pruebas: [docs/api.http](docs/api.http)
-- [Instalación](docs/INSTALLATION.md) · [Modo local](docs/LOCAL_MODE.md) · [Despliegue](docs/DEPLOYMENT.md) · [Respaldos](docs/BACKUPS.md)
+- [Instalación](docs/INSTALLATION.md) · [Modo local y conexión Android](docs/LOCAL_MODE.md) · [Despliegue](docs/DEPLOYMENT.md) · [Respaldos](docs/BACKUPS.md)
 - [Pruebas](docs/TESTING.md) · [Guía de usuario](docs/USER_GUIDE.md)
 - [Sistema de diseño](docs/DESIGN_SYSTEM.md)
 

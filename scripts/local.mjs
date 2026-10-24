@@ -121,7 +121,10 @@ const lanUrl = ip ? `http://${ip}:${port}` : null;
 console.log('\n──────────────────────────────────────────────────────────────');
 console.log('  EcoSur Manager — modo local');
 console.log(`  En esta PC:      http://localhost:${port}`);
-if (lanUrl) console.log(`  En la red Wi‑Fi: ${lanUrl}`);
+if (lanUrl) {
+  console.log(`  En la red Wi‑Fi: ${lanUrl}`);
+  console.log(`  App Android:     en "Servidor" escribe  ${ip}:${port}`);
+}
 console.log('  Detener: Ctrl+C en esta ventana (o npm run local:stop)');
 console.log('──────────────────────────────────────────────────────────────');
 if (lanUrl) {

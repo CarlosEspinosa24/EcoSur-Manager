@@ -20,7 +20,8 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 
 - 2.1 ✅ La API sirve la web compilada en `http://localhost:3000` (`npm run build:web`).
 - 2.2 ✅ `npm run local`, `local:build`, `local:stop` y `status`. Ver [LOCAL_MODE.md](LOCAL_MODE.md).
-- 2.3 ⏳ Dirección del servidor configurable en la app · 2.4 ⏳ APK · 2.5 ⏳ Firewall y arranque · 2.6 ⏳ Regresión.
+- 2.3 ✅ Dirección del servidor configurable en la app (Android), HTTP limitado a la red local, tiempos límite y mensajes de conexión. Ver [LOCAL_MODE.md](LOCAL_MODE.md#conectar-la-app-android).
+- 2.4 ⏳ APK (script de compilación y firma) · 2.5 ⏳ Firewall y arranque automático · 2.6 ⏳ Regresión completa con el teléfono.
 
 ## Etapas
 

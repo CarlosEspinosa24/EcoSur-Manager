@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
+import { ServerSettings } from '@/components/domain/ServerSettings';
 import { Banner, Button, FormText, Text } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { zodResolver } from '@/lib/forms';
@@ -64,6 +65,8 @@ export default function LoginScreen() {
               <Text variant="title">Iniciar sesión</Text>
               <Text variant="muted">Ingresa con tu cuenta de administrador.</Text>
             </View>
+            {/* En la web la API está en la misma dirección de la página; en el teléfono se elige el servidor. */}
+            {Platform.OS !== 'web' && <ServerSettings />}
             {!!notice && <Banner tone="warning" text={notice} />}
             {!!error && <Banner tone="danger" text={error} />}
             <FormText

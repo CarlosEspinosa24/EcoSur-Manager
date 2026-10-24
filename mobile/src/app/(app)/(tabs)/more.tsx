@@ -1,6 +1,9 @@
 import { Href, router } from 'expo-router';
+import { Platform } from 'react-native';
 import { confirm, IconBadge, IconName, ListGroup, ListItem, Screen, SectionTitle, Text } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useApiUrl } from '@/lib/config';
+import { displayServer } from '@/lib/server-url';
 import { useSession } from '@/lib/session';
 
 const SECTIONS: { title: string; items: { label: string; hint: string; icon: IconName; href: Href }[] }[] = [
@@ -31,6 +34,7 @@ const SECTIONS: { title: string; items: { label: string; hint: string; icon: Ico
 
 export default function MoreScreen() {
   const { user, refreshToken, signOut } = useSession();
+  const apiUrl = useApiUrl();
 
   const logout = async () => {
     if (!(await confirm('Cerrar sesión', '¿Quieres salir de EcoSur Manager en este dispositivo?', 'Cerrar sesión', true))) return;
@@ -69,6 +73,7 @@ export default function MoreScreen() {
       </ListGroupSection>
       <Text variant="small" style={{ textAlign: 'center' }}>
         EcoSur Manager · versión 1.0
+        {Platform.OS !== 'web' && !!apiUrl ? `\nServidor: ${displayServer(apiUrl)}` : ''}
       </Text>
     </Screen>
   );

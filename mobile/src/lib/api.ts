@@ -1,4 +1,6 @@
-import { API_URL } from './config';
+import { Platform } from 'react-native';
+import { getApiUrl } from './config';
+import { displayServer } from './server-url';
 import { Tokens, useSession } from './session';
 
 /** Error de la API con el código estable que envía el backend (p. ej. QUOTE_NOT_EDITABLE). */
@@ -26,11 +28,45 @@ export function errorMessage(e: unknown): string {
   return 'Ocurrió un error inesperado.';
 }
 
-const NETWORK_ERROR = new ApiError(
+/** Sin respuesta del servidor: en el teléfono se indica a qué dirección se intentó llegar. */
+function networkError(apiUrl: string, timedOut: boolean): ApiError {
+  if (Platform.OS === 'web') {
+    return new ApiError(0, 'NETWORK_ERROR', 'No hay conexión con el servidor. Comprueba que EcoSur Manager siga abierto en la PC e inténtalo de nuevo.');
+  }
+  const where = displayServer(apiUrl);
+  return new ApiError(
+    0,
+    'NETWORK_ERROR',
+    `${timedOut ? 'El servidor no respondió a tiempo' : 'No hay conexión con el servidor'} (${where}). ` +
+      'Comprueba que la PC tenga EcoSur Manager abierto y que el teléfono esté en la misma Wi‑Fi. ' +
+      'Si la IP de la PC cambió, actualízala en "Servidor" en la pantalla de inicio de sesión.',
+  );
+}
+
+const NO_SERVER = new ApiError(
   0,
-  'NETWORK_ERROR',
-  'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.',
+  'SERVER_NOT_CONFIGURED',
+  'Falta configurar la dirección del servidor. Escríbela en "Servidor" en la pantalla de inicio de sesión.',
 );
+
+/** Tiempo máximo de espera: en la Wi‑Fi, una IP equivocada puede tardar minutos en fallar. */
+const TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+/** fetch contra la API vigente, con tiempo límite y errores de red comprensibles. */
+export async function apiFetch(path: string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) throw NO_SERVER;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(`${apiUrl}${path}`, { ...init, signal: controller.signal });
+  } catch {
+    throw networkError(apiUrl, controller.signal.aborted);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 let refreshing: Promise<boolean> | null = null;
 
@@ -43,7 +79,7 @@ function refreshSession(): Promise<boolean> {
     const { refreshToken, setTokens, signOut } = useSession.getState();
     if (!refreshToken) return false;
     try {
-      const res = await fetch(`${API_URL}/auth/refresh`, {
+      const res = await apiFetch('/auth/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
@@ -89,16 +125,15 @@ export async function request<T>(path: string, opts: RequestOptions = {}, retrie
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}${buildQuery(opts.query)}`, {
+  const res = await apiFetch(
+    `${path}${buildQuery(opts.query)}`,
+    {
       method: opts.method ?? 'GET',
       headers,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
-    });
-  } catch {
-    throw NETWORK_ERROR;
-  }
+    },
+    opts.form ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS,
+  );
 
   if (res.status === 401 && !retried && !path.startsWith('/auth/login')) {
     if (await refreshSession()) return request<T>(path, opts, true);

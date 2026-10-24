@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorState } from '@/components/ui';
 import { ToastHost } from '@/components/ui/Toast';
+import { useServer } from '@/lib/config';
 import { queryClient } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { colors } from '@/theme';
@@ -35,6 +36,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 export default function RootLayout() {
   const status = useSession((s) => s.status);
   const restore = useSession((s) => s.restore);
+  const loadServer = useServer((s) => s.load);
   // Si las fuentes fallan (p. ej. sin red en web), se usa la fuente del sistema.
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -48,8 +50,9 @@ export default function RootLayout() {
   const ready = status !== 'loading' && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    void restore();
-  }, [restore]);
+    // Primero la dirección del servidor guardada en el teléfono; después, la sesión.
+    void loadServer().then(restore);
+  }, [loadServer, restore]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

@@ -11,12 +11,12 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://CAMBIAR-POR-TU-DOMINIO/api/v1" }
+      "env": { "EXPO_PUBLIC_API_URL": "auto" }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://CAMBIAR-POR-TU-DOMINIO/api/v1" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://CAMBIAR-POR-TU-DOMINIO/api/v1", "ECOSUR_HTTPS_ONLY": "1" }
     }
   }
 }

@@ -44,7 +44,7 @@ Configúralas en el panel del proveedor (nunca en el repositorio).
    ```
    No ejecutes `db:seed:demo` en producción (el script lo impide).
 4. **Arrancar**: `node dist/main.js` (CMD de la imagen). Verifica `https://<dominio>/api/v1/health`.
-5. **App**: en `mobile/eas.json` reemplaza `https://CAMBIAR-POR-TU-DOMINIO/api/v1` y genera el APK:
+5. **App**: el APK del perfil `preview` no trae una dirección fija: en la pantalla de inicio de sesión, en *Servidor*, se escribe `https://<dominio>`. Si prefieres que la traiga incluida, pon `EXPO_PUBLIC_API_URL` en ese perfil de `mobile/eas.json` (el perfil `production` ya tiene el lugar para el dominio y `ECOSUR_HTTPS_ONLY=1`, que bloquea `http://`). Genera el APK:
    ```bash
    cd mobile
    npx eas-cli@latest login          # cuenta gratuita de Expo

@@ -1,6 +1,6 @@
 import { Image, ImageStyle } from 'expo-image';
 import type { StyleProp } from 'react-native';
-import { API_URL } from '@/lib/config';
+import { useApiUrl } from '@/lib/config';
 import { useSession } from '@/lib/session';
 
 /**
@@ -10,10 +10,11 @@ import { useSession } from '@/lib/session';
  */
 export function AuthImage({ path, style, version }: { path: string; style: StyleProp<ImageStyle>; version?: string | number }) {
   const token = useSession((s) => s.accessToken);
+  const apiUrl = useApiUrl();
   return (
     <Image
       source={{
-        uri: `${API_URL}${path}${version ? `?v=${version}` : ''}`,
+        uri: `${apiUrl}${path}${version ? `?v=${version}` : ''}`,
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       }}
       style={style}

@@ -39,3 +39,6 @@ Formato: decisión · motivo · alternativas consideradas.
 | 33 | 2026-10-24 | **Respaldos con Node + Docker** (`scripts/backup.mjs`) y Programador de tareas de Windows; carpeta fuera de OneDrive | Sin dependencias nuevas ni bash; los respaldos contienen datos personales y no se suben a la nube sin decidirlo |
 | 34 | 2026-10-24 | **Restaurar nunca sobrescribe**: se restaura en una base nueva y se activa renombrando; la anterior se conserva | Recuperación reversible |
 | 35 | 2026-10-24 | **multer 2.5.0 vía `overrides`** de npm | NestJS 12.2.0 fija multer 2.4.0 (vulnerable); `audit fix --force` proponía bajar a NestJS 11 (cambio mayor) |
+| 36 | 2026-10-24 | **La API sirve la web compilada** (`WEB_DIR`) en el mismo puerto 3000; CSP de helmet con solo dos ajustes (`img-src blob:`, sin `upgrade-insecure-requests`) | Una sola dirección para web y API, sin Metro ni CORS; mínimo cambio de seguridad |
+| 37 | 2026-10-24 | **Modo local con Node directamente** (`npm run local`), no con la API en Docker | Usa el mismo `.env`, carpeta de archivos y respaldos sin migrar nada; la imagen Docker queda para la nube |
+| 38 | 2026-10-24 | **El lanzador nunca aplica migraciones**: solo las detecta (`prisma migrate status`) | Aplicarlas exige respaldo previo y una decisión explícita |

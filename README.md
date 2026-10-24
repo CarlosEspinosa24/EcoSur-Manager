@@ -37,6 +37,9 @@ Levanta la base de datos, la API y Expo, y muestra el **código QR** y la direcc
 |---|---|
 | `npm run dev` | Todo el entorno de desarrollo |
 | `npm run stop` | Cierra servidores que hayan quedado abiertos (puertos 3000 y 8081) |
+| `npm run local` | **Uso diario** sin Metro: la API sirve la web en `http://localhost:3000` ([modo local](docs/LOCAL_MODE.md)) |
+| `npm run local:build` / `npm run local:stop` | Compilar (tras actualizar el código) / detener el modo local |
+| `npm run status` | Estado de Docker, base de datos, API, compilaciones, migraciones y respaldos |
 | `npm run api` / `npm run app` | Solo la API / solo Expo |
 | `npm run db` / `npm run db:stop` | Encender / apagar PostgreSQL |
 | `npm run backup` | Respaldo inmediato de la base ([guía de respaldos](docs/BACKUPS.md)) |
@@ -52,7 +55,7 @@ Guía detallada: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 - [Arquitectura](docs/ARCHITECTURE.md) · [Decisiones técnicas](docs/DECISIONS.md)
 - [Base de datos y diagrama ER](docs/DATABASE.md)
 - [API](docs/API.md) · colección de pruebas: [docs/api.http](docs/api.http)
-- [Instalación](docs/INSTALLATION.md) · [Despliegue](docs/DEPLOYMENT.md) · [Respaldos](docs/BACKUPS.md)
+- [Instalación](docs/INSTALLATION.md) · [Modo local](docs/LOCAL_MODE.md) · [Despliegue](docs/DEPLOYMENT.md) · [Respaldos](docs/BACKUPS.md)
 - [Pruebas](docs/TESTING.md) · [Guía de usuario](docs/USER_GUIDE.md)
 - [Sistema de diseño](docs/DESIGN_SYSTEM.md)
 

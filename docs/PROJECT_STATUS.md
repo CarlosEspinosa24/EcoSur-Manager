@@ -15,7 +15,12 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - Base de datos accesible solo desde esta PC (`127.0.0.1:5433`); contraseña nueva y aleatoria, fuera del repositorio.
 - Respaldo diario automático (Programador de tareas, 20:00) con verificación, retención y restauración probada. Ver [BACKUPS.md](BACKUPS.md).
 - multer actualizado a 2.5.0 (vulnerabilidad alta corregida): 0 vulnerabilidades en las dependencias de producción del backend.
-- Siguiente etapa propuesta (pendiente de aprobación): modo de operación local.
+
+## Etapa 2: modo de operación local (en curso)
+
+- 2.1 ✅ La API sirve la web compilada en `http://localhost:3000` (`npm run build:web`).
+- 2.2 ✅ `npm run local`, `local:build`, `local:stop` y `status`. Ver [LOCAL_MODE.md](LOCAL_MODE.md).
+- 2.3 ⏳ Dirección del servidor configurable en la app · 2.4 ⏳ APK · 2.5 ⏳ Firewall y arranque · 2.6 ⏳ Regresión.
 
 ## Etapas
 

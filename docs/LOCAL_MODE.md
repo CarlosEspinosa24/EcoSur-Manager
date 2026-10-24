@@ -55,6 +55,38 @@ La app instalada (APK) se conecta a la PC por la Wi‑Fi. La PC debe tener `npm 
 
 La dirección queda guardada en el teléfono. La pestaña *Más* muestra al final a qué servidor está conectada la app.
 
+### Compilar el APK
+
+Se compila en la PC desde una copia del proyecto en una ruta corta **fuera de OneDrive**. Windows limita las rutas a 260 caracteres y la compilación C++ de Android crea rutas muy largas.
+
+Requisitos: Android SDK con un NDK (lo instala Android Studio), JDK 17 o 21 y unos 8 GB libres. El script los busca solo y explica qué falta.
+
+```powershell
+# La primera vez:
+git clone https://github.com/CarlosEspinosa24/EcoSur-Manager.git C:\dev\ecosur
+cd C:\dev\ecosur\mobile; npm ci; cd ..
+# Cada vez que quieras un APK nuevo (en C:\dev\ecosur):
+git pull
+npm run apk:build
+```
+
+- El APK queda en `C:\dev\ecosur\apk\EcoSur-Manager-<versión>-<fecha>.apk` y el script lo verifica: firma, permiso de HTTP local y código de la app incluido.
+- La primera compilación tarda unos 15–20 minutos; las siguientes, menos.
+- El APK **no lleva una dirección fija**: la dirección del servidor se escribe en la app, así que el mismo APK sirve aunque cambie la IP de la PC.
+- Está firmado con la llave de depuración de Android. Sirve para instalarlo en los teléfonos del negocio, pero no para publicarlo en Google Play, que exige una llave propia.
+
+### Instalar el APK en el teléfono
+
+1. Copia el `.apk` al teléfono (cable USB, o compártelo contigo mismo por WhatsApp o correo).
+2. Ábrelo desde *Archivos* o *Descargas*. Android pedirá permitir **"Instalar apps desconocidas"** para esa app (Archivos, WhatsApp…). Acéptalo; puedes quitar el permiso después.
+3. Si Google Play Protect muestra un aviso por ser una app sin publicar, elige **Instalar de todas formas**.
+4. Abre **EcoSur Manager** y sigue los pasos de arriba para escribir la dirección del servidor.
+
+Con el teléfono conectado por USB y la *depuración USB* activada, también se instala desde la PC:
+`%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe install -r C:\dev\ecosur\apk\<archivo>.apk`
+
+Para **actualizar**, instala el APK nuevo encima del anterior. La dirección del servidor se conserva y los datos están en la PC, no en el teléfono.
+
 ### Condiciones de la red Wi‑Fi
 
 - El teléfono y la PC deben estar en **la misma red** (mismo router). Con datos móviles o en otra Wi‑Fi no funciona.

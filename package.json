@@ -8,6 +8,7 @@
     "api": "npm --prefix backend run start:dev",
     "app": "npm --prefix mobile run start -- --clear",
     "build:web": "node scripts/build-web.mjs",
+    "apk:build": "node scripts/build-apk.mjs",
     "local": "node scripts/local.mjs",
     "local:build": "node scripts/local-build.mjs",
     "local:stop": "node scripts/stop.mjs --api",

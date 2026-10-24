@@ -21,11 +21,10 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - 2.1 ✅ La API sirve la web compilada en `http://localhost:3000` (`npm run build:web`).
 - 2.2 ✅ `npm run local`, `local:build`, `local:stop` y `status`. Ver [LOCAL_MODE.md](LOCAL_MODE.md).
 - 2.3 ✅ Dirección del servidor configurable en la app (Android), HTTP limitado a la red local, tiempos límite y mensajes de conexión. Ver [LOCAL_MODE.md](LOCAL_MODE.md#conectar-la-app-android).
-- 2.4 ⏳ APK (script de compilación y firma) · 2.5 ⏳ Firewall y arranque automático · 2.6 ⏳ Regresión completa con el teléfono.
-- Requisitos encontrados al intentar compilar el APK en esta PC (2026-10-24): `expo prebuild` y el plugin funcionan, pero la compilación nativa no terminó por tres motivos:
-  1. **Disco C: casi lleno**: menos de 3 GB libres; compilar requiere unos 5–8 GB.
-  2. **Rutas demasiado largas**: el límite de Windows es de 260 caracteres y la carpeta actual (OneDrive) las supera en la compilación C++. Se resuelve con el proyecto en una ruta corta fuera de OneDrive (p. ej. `C:\dev\ecosur`).
-  3. Expo pide el **NDK 27.1.12297006**; hay instalado el 28.2 (se puede declarar ese en `android/build.gradle` o instalar el 27.1 desde Android Studio).
+- 2.4 ✅ APK: `npm run apk:build` (desde `C:\dev\ecosur`). Verificado en el emulador Android: instalación, dirección del servidor (errónea y correcta, conservada al reiniciar), inicio de sesión, datos y PDF. Ver [LOCAL_MODE.md](LOCAL_MODE.md#compilar-el-apk).
+  - Firmado con la llave de depuración: apto para los teléfonos del negocio, no para Google Play (requiere llave propia).
+  - Ajustes de compilación en Windows (los aplica el script): proyecto en ruta corta fuera de OneDrive, `expo.android.cmakeObjectPathMax=250` (el ninja de CMake 3.22 no admite rutas de más de 260 caracteres) y el NDK instalado si falta el 27.1 que pide Expo.
+- 2.5 ⏳ Firewall y arranque automático · 2.6 ⏳ Regresión completa con el teléfono físico.
 
 ## Etapas
 

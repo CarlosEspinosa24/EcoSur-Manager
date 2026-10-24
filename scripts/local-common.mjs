@@ -2,7 +2,7 @@
  * Utilidades compartidas por el modo local (local.mjs, local-build.mjs, status.mjs).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statfsSync, statSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -112,6 +112,16 @@ export function migrationState() {
   if (r.status === 0) return { state: 'ok', out };
   if (/following migration(s)? (have|has) not yet been applied|not yet been applied/i.test(out)) return { state: 'pending', out };
   return { state: 'error', out };
+}
+
+/**
+ * Espacio libre en el disco del proyecto (donde también viven Docker y los respaldos).
+ * Con poco espacio, PostgreSQL y los respaldos pueden fallar al escribir.
+ */
+export function diskSpace(path = ROOT) {
+  const s = statfsSync(path);
+  const freeGb = (s.bavail * s.bsize) / 1024 ** 3;
+  return { freeGb, level: freeGb < 2 ? 'critical' : freeGb < 10 ? 'low' : 'ok' };
 }
 
 /** Último respaldo según respaldos.log: { ok, when, line } o null si no hay registro. */

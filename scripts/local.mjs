@@ -13,7 +13,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import qrcode from 'qrcode-terminal';
 import { config as backupConfig, readEnvFile } from './backup-common.mjs';
-import { API_PORT, BACKEND, apiHealth, buildState, lastBackup, migrationState, pickLanIp, portInUse, ROOT, STOP_FLAG } from './local-common.mjs';
+import { API_PORT, BACKEND, apiHealth, buildState, diskSpace, lastBackup, migrationState, pickLanIp, portInUse, ROOT, STOP_FLAG } from './local-common.mjs';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -77,6 +77,11 @@ if (!backup) console.log('⚠ No hay registro de respaldos. Ejecuta  npm run bac
 else if (!backup.ok) console.log(`⚠ El último respaldo FALLÓ (${backup.when.toLocaleString('es-MX')}). Revisa ${join(backupConfig.backupDir, 'respaldos.log')}`);
 else if (Date.now() - backup.when.getTime() > 48 * 3600 * 1000) console.log(`⚠ El último respaldo correcto tiene más de 2 días (${backup.when.toLocaleString('es-MX')}).`);
 else console.log(`✔ Último respaldo correcto: ${backup.when.toLocaleString('es-MX')}`);
+
+const disk = diskSpace();
+if (disk.level !== 'ok') {
+  console.log(`⚠ Quedan ${disk.freeGb.toFixed(1)} GB libres en el disco. Con poco espacio pueden fallar la base de datos y los respaldos: libera espacio.`);
+}
 
 // 5. API compilada (sirve también la web)
 console.log('▶ Iniciando EcoSur Manager…\n');

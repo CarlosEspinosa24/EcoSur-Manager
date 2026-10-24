@@ -39,6 +39,7 @@ Compilaciones................. ✔ API al día · web al día
 Migraciones................... ✔ sin pendientes
 Último respaldo............... ✔ 24 oct 2026, 8:00 p.m. · correcto
 Respaldo programado........... ✔ próximo: 25 oct 2026, 8:00 p.m.
+Espacio en disco.............. ✔ 42.0 GB libres
 Direcciones................... · http://localhost:3000 · http://192.168.1.118:3000
 ```
 
@@ -114,6 +115,7 @@ Si guardaste una dirección en el teléfono, tiene prioridad; **Usar la automát
 | La app muestra "No hay conexión" o error 503 | La base de datos no responde: revisa Docker Desktop. La app se recupera sola al volver la base (botón *Reintentar*). |
 | La primera vez en `localhost:3000` pide iniciar sesión | Es normal: el navegador guarda la sesión por dirección (antes era `localhost:8081`). |
 | Desde el celular no carga `http://IP:3000` | Ver [Diagnóstico paso a paso](#diagnóstico-paso-a-paso). |
+| "Quedan X GB libres en el disco" (⚠ por debajo de 10 GB, ✖ por debajo de 2 GB) | Libera espacio en el disco C: (Docker, la base de datos y los respaldos lo usan). Con el disco lleno, PostgreSQL deja de poder guardar. |
 
 ## Notas técnicas
 

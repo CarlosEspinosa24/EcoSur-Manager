@@ -4,7 +4,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { config as backupConfig, readEnvFile } from './backup-common.mjs';
-import { API_PORT, BACKEND, METRO_PORT, apiHealth, buildState, databaseState, lastBackup, migrationState, pickLanIp, portInUse, servesWeb } from './local-common.mjs';
+import { API_PORT, BACKEND, METRO_PORT, apiHealth, buildState, databaseState, diskSpace, lastBackup, migrationState, pickLanIp, portInUse, servesWeb } from './local-common.mjs';
 import { join } from 'node:path';
 
 let problems = 0;
@@ -76,6 +76,14 @@ if (process.platform === 'win32') {
   const next = r.stdout.trim();
   row('Respaldo programado', next ? '✔' : '⚠', next ? `próximo: ${fmt(new Date(next))}` : 'no programado (npm run backup:schedule)');
 }
+
+// Espacio en disco
+const disk = diskSpace();
+row(
+  'Espacio en disco',
+  disk.level === 'critical' ? '✖' : disk.level === 'low' ? '⚠' : '✔',
+  `${disk.freeGb.toFixed(1)} GB libres${disk.level === 'ok' ? '' : ' (con poco espacio pueden fallar la base de datos y los respaldos; libera espacio)'}`,
+);
 
 // Direcciones
 const ip = pickLanIp();

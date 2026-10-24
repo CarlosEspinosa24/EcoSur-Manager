@@ -22,6 +22,10 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - 2.2 ✅ `npm run local`, `local:build`, `local:stop` y `status`. Ver [LOCAL_MODE.md](LOCAL_MODE.md).
 - 2.3 ✅ Dirección del servidor configurable en la app (Android), HTTP limitado a la red local, tiempos límite y mensajes de conexión. Ver [LOCAL_MODE.md](LOCAL_MODE.md#conectar-la-app-android).
 - 2.4 ⏳ APK (script de compilación y firma) · 2.5 ⏳ Firewall y arranque automático · 2.6 ⏳ Regresión completa con el teléfono.
+- Requisitos encontrados al intentar compilar el APK en esta PC (2026-10-24): `expo prebuild` y el plugin funcionan, pero la compilación nativa no terminó por tres motivos:
+  1. **Disco C: casi lleno**: menos de 3 GB libres; compilar requiere unos 5–8 GB.
+  2. **Rutas demasiado largas**: el límite de Windows es de 260 caracteres y la carpeta actual (OneDrive) las supera en la compilación C++. Se resuelve con el proyecto en una ruta corta fuera de OneDrive (p. ej. `C:\dev\ecosur`).
+  3. Expo pide el **NDK 27.1.12297006**; hay instalado el 28.2 (se puede declarar ese en `android/build.gradle` o instalar el 27.1 desde Android Studio).
 
 ## Etapas
 

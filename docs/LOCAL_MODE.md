@@ -30,6 +30,8 @@ npm run local         # deja esta ventana abierta; Ctrl+C o npm run local:stop p
 npm run status        # en otra ventana, para comprobar que todo está bien
 ```
 
+Una sola vez: `npm run firewall` (acceso desde los teléfonos) y, si quieres que arranque solo al iniciar sesión, `npm run local:autostart`.
+
 ### 2. Abrir la versión web
 
 - En la PC: http://localhost:3000
@@ -70,7 +72,7 @@ en la pantalla de inicio de sesión, **Servidor → Cambiar**, escribe `IP-de-la
 
 1. En la PC: `npm run status`.
 2. En el navegador del teléfono: `http://IP-de-la-PC:3000/api/v1/health` debe mostrar `{"status":"ok",…}`.
-3. Si no carga: misma Wi‑Fi, red *Privada* en Windows y regla del firewall (ver [Diagnóstico paso a paso](#diagnóstico-paso-a-paso)). Para Expo Go en modo LAN el firewall también debe permitir el puerto **8081** (Metro).
+3. Si no carga: misma Wi‑Fi, red *Privada* en Windows y `npm run firewall` (ver [Diagnóstico paso a paso](#diagnóstico-paso-a-paso)). Para Expo Go en modo LAN, `npm run firewall -- --expo` (puerto **8081**, Metro).
 
 ### 6. Expo Go, development build y APK
 
@@ -97,6 +99,8 @@ Hoy **no hace falta una development build**: no hay módulos nativos propios. Se
 | `npm run local` | Para empezar a trabajar. Deja la ventana abierta mientras se usa. |
 | `Ctrl+C` en esa ventana, o `npm run local:stop` | Para detener. La base de datos sigue encendida para el respaldo diario. |
 | `npm run status` | Para saber si todo está bien (no cambia nada). |
+| `npm run firewall` | Una vez: permite que los teléfonos de la Wi‑Fi lleguen a la PC. Ver [Firewall](#firewall). |
+| `npm run local:autostart` | Una vez: EcoSur arranca solo al iniciar sesión en Windows. Ver [Arranque automático](#arranque-automático). |
 | `npm run db:stop` | Solo si quieres apagar también la base de datos. |
 
 ## Qué revisa `npm run local` antes de arrancar
@@ -124,10 +128,50 @@ Migraciones................... ✔ sin pendientes
 Último respaldo............... ✔ 24 oct 2026, 8:00 p.m. · correcto
 Respaldo programado........... ✔ próximo: 25 oct 2026, 8:00 p.m.
 Espacio en disco.............. ✔ 42.0 GB libres
+Firewall (puerto 3000)........ ✔ regla de EcoSur activa (solo redes privadas)
+Arranque automático........... ✔ al iniciar sesión · último: 25 oct 2026, 8:01 a.m. correcto
 Direcciones................... · http://localhost:3000 · http://192.168.1.118:3000
 ```
 
-`✔` correcto · `⚠` conviene revisar · `✖` necesita atención · `·` informativo. Termina con código 0 si no hay ningún `✖`.
+`✔` correcto · `⚠` conviene revisar · `✖` necesita atención · `·` informativo. Termina con código 0 si no hay ningún `✖`. Si la red activa está marcada como pública, aparece además una fila `Red ⚠`.
+
+## Firewall
+
+Para que los teléfonos de la Wi‑Fi lleguen a la PC, el Firewall de Windows debe permitir el puerto de la API (3000):
+
+```powershell
+npm run firewall                 # crea la regla "EcoSur Manager API" (Windows pide permiso de administrador)
+npm run firewall -- --expo       # además el puerto 8081 de Metro, para Expo Go
+npm run firewall -- --estado     # muestra las reglas de EcoSur y el tipo de red (no cambia nada)
+npm run firewall -- --quitar     # elimina solo las reglas de EcoSur
+```
+
+- La regla vale **solo para redes privadas**: en una Wi‑Fi pública (cafetería, aeropuerto) el puerto sigue cerrado. Si tu red aparece como pública, márcala como privada (Configuración → Red e Internet → la red → Tipo de perfil de red).
+- Los scripts solo crean, revisan o quitan sus propias reglas (grupo "EcoSur Manager"); nunca tocan otras.
+- Si se cancela el aviso de administrador, no se cambia nada.
+- Otras reglas pueden estar abriendo ya el puerto 3000 (por ejemplo, las que crea Windows la primera vez que un programa pide acceso a la red). Por eso `status` muestra `⚠` sin la regla propia aunque el celular se conecte: créala para no depender de reglas ajenas. Para revisar o quitar reglas ajenas: *Firewall de Windows Defender con seguridad avanzada → Reglas de entrada*.
+
+Equivalente manual (PowerShell como administrador):
+`New-NetFirewallRule -DisplayName "EcoSur Manager API" -Group "EcoSur Manager" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow`
+
+## Arranque automático
+
+Para que EcoSur arranque solo al encender la PC e iniciar sesión, sin abrir ninguna ventana:
+
+```powershell
+npm run local:autostart                 # crea la tarea "EcoSur Manager - Inicio automático" (no necesita administrador)
+npm run local:autostart -- --probar     # la ejecuta ahora, para comprobarla sin reiniciar
+npm run local:autostart -- --estado     # si está activa y cómo fue el último arranque
+npm run local:autostart -- --quitar     # elimina la tarea
+```
+
+- Se ejecuta 30 s después de iniciar sesión: `node scripts/local.mjs --autostart`. Hace **las mismas comprobaciones** que `npm run local` y tampoco aplica migraciones.
+- Si Docker Desktop no está abierto, lo abre y lo espera hasta 5 minutos. También puedes activar en Docker Desktop *Settings → General → Start Docker Desktop when you sign in*.
+- Si EcoSur ya está en marcha, no arranca otra copia.
+- No hay ventana: los mensajes van a `logs/local.log` (ignorado por Git; al pasar de 5 MB se guarda como `local.old.log`). `npm run status` muestra si el último arranque fue correcto o por qué falló.
+- Para detenerlo: `npm run local:stop`. Para el resto del día, `npm run local` dirá que ya está en marcha.
+- Requiere haber compilado antes (`npm run local:build`). Tras actualizar el código: `npm run local:stop`, `npm run local:build` y `npm run local:autostart -- --probar` (o reinicia la sesión).
+- Si la API se cae después de arrancar, no se reinicia sola: `status` lo indica y basta con `npm run local`.
 
 ## Conectar la app Android
 
@@ -194,15 +238,7 @@ Para que no cambie, reserva una IP fija para la PC en la configuración del rout
 2. **En el navegador del teléfono**, abre `http://IP-de-la-PC:3000/api/v1/health`.
    - Muestra `{"status":"ok",…}`: la red funciona; revisa que en la app esté escrita la misma dirección.
    - No carga: el teléfono no llega a la PC. Revisa la Wi‑Fi (arriba) y el firewall (abajo).
-3. **Firewall de Windows**: si el paso 2 no carga estando en la misma Wi‑Fi, permite el puerto 3000 solo en redes privadas. En **PowerShell como administrador**:
-   ```powershell
-   New-NetFirewallRule -DisplayName "EcoSur Manager API" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow
-   ```
-   Para quitar la regla: `Remove-NetFirewallRule -DisplayName "EcoSur Manager API"`.
-   Para Expo Go en modo LAN, lo mismo con Metro:
-   ```powershell
-   New-NetFirewallRule -DisplayName "EcoSur Metro (Expo)" -Direction Inbound -Protocol TCP -LocalPort 8081 -Profile Private -Action Allow
-   ```
+3. **Firewall de Windows**: si el paso 2 no carga estando en la misma Wi‑Fi, ejecuta `npm run firewall` (ver [Firewall](#firewall)). Para Expo Go en modo LAN: `npm run firewall -- --expo`.
 
 | Mensaje en la app | Significado |
 |---|---|

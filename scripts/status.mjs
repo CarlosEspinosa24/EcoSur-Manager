@@ -4,7 +4,10 @@
  */
 import { spawnSync } from 'node:child_process';
 import { config as backupConfig, readEnvFile } from './backup-common.mjs';
-import { API_PORT, BACKEND, METRO_PORT, apiHealth, buildState, databaseState, dependencyState, diskSpace, lastBackup, migrationState, pickLanIp, portInUse, servesWeb } from './local-common.mjs';
+import {
+  API_PORT, BACKEND, FIREWALL_RULES, METRO_PORT, apiHealth, autostartState, buildState, databaseState, dependencyState, diskSpace, firewallState,
+  lastAutostartRun, lastBackup, migrationState, pickLanIp, portInUse, ruleAllows, servesWeb,
+} from './local-common.mjs';
 import { join } from 'node:path';
 
 let problems = 0;
@@ -92,6 +95,28 @@ row(
   disk.level === 'critical' ? '✖' : disk.level === 'low' ? '⚠' : '✔',
   `${disk.freeGb.toFixed(1)} GB libres${disk.level === 'ok' ? '' : ' (con poco espacio pueden fallar la base de datos y los respaldos; libera espacio)'}`,
 );
+
+// Red local (Windows): tipo de red, firewall y arranque automático
+if (process.platform === 'win32') {
+  const fw = firewallState();
+  if (!fw) row('Firewall', '·', 'no se pudo consultar');
+  else {
+    const publicNet = fw.networks.find((n) => n.category === 'Public');
+    if (publicNet) row('Red', '⚠', `"${publicNet.name}" es PÚBLICA: los teléfonos no podrán conectarse (márcala como privada si es tu red)`);
+    const apiRule = fw.rules.find((r) => r.name === FIREWALL_RULES.api.name);
+    row(
+      `Firewall (puerto ${port})`,
+      ruleAllows(apiRule, port) ? '✔' : '⚠',
+      ruleAllows(apiRule, port) ? 'regla de EcoSur activa (solo redes privadas)' : 'sin regla de EcoSur: el celular puede no conectarse (npm run firewall)',
+    );
+  }
+  const task = autostartState();
+  const run = lastAutostartRun();
+  if (!task?.registered) row('Arranque automático', '·', 'no configurado (npm run local:autostart)');
+  else if (!task.enabled) row('Arranque automático', '⚠', 'tarea desactivada en el Programador de tareas');
+  else if (run?.state === 'failed') row('Arranque automático', '⚠', `el último (${fmt(run.when)}) falló: ${run.detail} · ver logs/local.log`);
+  else row('Arranque automático', '✔', `al iniciar sesión${run ? ` · último: ${fmt(run.when)}${run.state === 'ok' ? ' correcto' : ''}` : ''}`);
+}
 
 // Direcciones
 const ip = pickLanIp();

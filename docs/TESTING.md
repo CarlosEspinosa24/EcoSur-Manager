@@ -1,12 +1,15 @@
 # Pruebas
 
-## Resumen (última ejecución: 2026-10-23)
+## Resumen (última ejecución: 2026-10-25)
+
+Todo junto desde la raíz: `npm test` (scripts, backend unitarias e integración, móvil).
 
 | Suite | Comando | Resultado |
 |---|---|---|
+| Scripts del modo local (firewall, arranque automático, registro, dependencias) | `npm run test:scripts` (`node:test`, sin dependencias) | **13/13** ✔ |
 | Backend unitarias (cálculos, fechas/zonas horarias) | `cd backend && npm test` | **21/21** ✔ |
-| Backend integración (API completa + PostgreSQL real) | `cd backend && npm run test:e2e` | **66/66** ✔ (6 archivos) |
-| Móvil (formatos, validaciones, conceptos, cliente HTTP) | `cd mobile && npm test` | **13/13** ✔ |
+| Backend integración (API completa + PostgreSQL real) | `cd backend && npm run test:e2e` | **74/74** ✔ (7 archivos) |
+| Móvil (formatos, validaciones, conceptos, cliente HTTP, dirección del servidor) | `cd mobile && npm test` | **36/36** ✔ |
 | Tipos | `npx tsc --noEmit` (backend y móvil) | sin errores |
 | Lint | `npm run lint` (backend) · `npx expo lint` (móvil) | sin errores |
 | Dependencias Expo | `npx expo-doctor` | 20/20 ✔ |

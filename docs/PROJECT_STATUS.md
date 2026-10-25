@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-10-24_
+_Última actualización: 2026-10-25_
 
 ## Resumen
 
@@ -24,7 +24,14 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - 2.4 ✅ APK: `npm run apk:build` (desde `C:\dev\ecosur`). Verificado en el emulador Android: instalación, dirección del servidor (errónea y correcta, conservada al reiniciar), inicio de sesión, datos y PDF. Ver [LOCAL_MODE.md](LOCAL_MODE.md#compilar-el-apk).
   - Firmado con la llave de depuración: apto para los teléfonos del negocio, no para Google Play (requiere llave propia).
   - Ajustes de compilación en Windows (los aplica el script): proyecto en ruta corta fuera de OneDrive, `expo.android.cmakeObjectPathMax=250` (el ninja de CMake 3.22 no admite rutas de más de 260 caracteres) y el NDK instalado si falta el 27.1 que pide Expo.
-- 2.5 ⏳ Firewall y arranque automático · 2.6 ⏳ Regresión completa con el teléfono físico.
+- Entorno reproducible (2026-10-25): `npm run deps` (npm ci en los tres paquetes), comprobación de dependencias antes de arrancar, nombre fijo del proyecto de Docker (`ecosurmanager`) para que todas las copias usen la misma base, `stop` que solo detiene procesos de EcoSur y Expo Go con `--tunnel` documentado.
+- 2.5 ✅ Firewall y arranque automático (2026-10-25). Ver [LOCAL_MODE.md](LOCAL_MODE.md#firewall).
+  - `npm run firewall`: regla propia "EcoSur Manager API" solo para redes privadas (con `--expo`, `--estado`, `--quitar`); nunca toca reglas ajenas.
+  - `npm run local:autostart`: tarea al iniciar sesión que ejecuta `local.mjs --autostart` sin ventana, abre Docker Desktop si hace falta y registra todo en `logs/local.log`.
+  - `npm run status` muestra red, firewall y resultado del último arranque automático. 13 pruebas nuevas de los scripts (`npm run test:scripts`).
+  - Verificado: consultas sin administrador; arranque oculto completo (salud por localhost y por IP, sobrevive al terminar la tarea, registro correcto) y sin duplicar si ya está en marcha. **Pendiente de que el usuario lo ejecute**: crear la regla (requiere aceptar el aviso de administrador) y registrar la tarea (la creación de tareas persistentes la autoriza el usuario).
+- 2.6 🟡 Regresión con el teléfono físico: el usuario confirmó con Expo Go datos compartidos entre PC y teléfono y generación de PDF. Falta el recorrido completo de [TESTING.md](TESTING.md#pruebas-manuales-en-el-teléfono-pendiente-de-ejecutar-por-el-usuario).
+- 2.7 ⏳ APK final: recompilar, instalar y validar en el teléfono (último paso del proyecto).
 
 ## Etapas
 
@@ -74,7 +81,7 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - Logotipos **WEBP** se aceptan pero PDFKit no los dibuja: en el PDF se omiten. Usar PNG o JPG.
 - Si una venta se cancela, su cotización no puede convertirse otra vez (se debe duplicar).
 - Las imágenes protegidas usan el token vigente; si este expira mientras la pantalla está abierta, la imagen puede no cargar hasta refrescar.
-- El proyecto está en OneDrive: puede haber lentitud por sincronización de `node_modules`.
+- La copia de OneDrive puede ser lenta por la sincronización de `node_modules`; se trabaja en `C:\dev\ecosur` (ruta corta, también necesaria para el APK).
 - La base `ecosur_test` acumula datos de pruebas (no afecta resultados).
 
 ## Configuración provisional (debe confirmar el negocio)
@@ -91,6 +98,8 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 4. ¿Se requiere control de inventario?
 
 ## Siguiente paso recomendado
-1. Probar la app en el teléfono con Expo Go siguiendo los recorridos de [TESTING.md](TESTING.md#pruebas-manuales-en-el-teléfono-pendiente-de-ejecutar-por-el-usuario) y reportar cualquier falla.
-2. Capturar los datos reales del negocio en Configuración.
-3. Elegir proveedor de hosting y ejecutar [DEPLOYMENT.md](DEPLOYMENT.md).
+1. Activar en la PC: `npm run firewall` y `npm run local:autostart` (ver [LOCAL_MODE.md](LOCAL_MODE.md#firewall)).
+2. Etapa 2.6: completar con Expo Go los recorridos de [TESTING.md](TESTING.md#pruebas-manuales-en-el-teléfono-pendiente-de-ejecutar-por-el-usuario) y reportar cualquier falla.
+3. Capturar los datos reales del negocio en Configuración.
+4. Etapa 2.7 (último paso): recompilar el APK, instalarlo y validarlo en el teléfono.
+5. Producción en internet (opcional): elegir proveedor de hosting y ejecutar [DEPLOYMENT.md](DEPLOYMENT.md).

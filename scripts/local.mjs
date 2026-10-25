@@ -10,12 +10,33 @@
  *
  * Ctrl+C (o npm run local:stop) detiene la API; la base de datos sigue encendida para los respaldos.
  * No modifica .env: NODE_ENV, WEB_DIR y SWAGGER_ENABLED se definen solo para este proceso.
+ *
+ * Con --autostart (lo usa la tarea de "npm run local:autostart" al iniciar sesión en Windows) no hay
+ * ventana: los mensajes van a logs/local.log y, si Docker aún no responde, abre Docker Desktop y lo
+ * espera hasta 5 minutos.
  */
 import { spawn } from 'node:child_process';
 import { config as backupConfig, readEnvFile } from './backup-common.mjs';
-import { API_PORT, BACKEND, apiHealth, buildState, dependencyMessage, dependencyState, diskSpace, ensureDatabase, lastBackup, migrationState, pickLanIp, portInUse, servesWeb, STOP_FLAG } from './local-common.mjs';
-import { existsSync, rmSync } from 'node:fs';
+import {
+  API_PORT, AUTOSTART_MARK, BACKEND, LOCAL_LOG, LOG_DIR, STOP_FLAG, apiHealth, buildState, dependencyMessage, dependencyState, diskSpace,
+  ensureDatabase, lastBackup, migrationState, pickLanIp, portInUse, rotateLog, servesWeb, waitForDocker,
+} from './local-common.mjs';
+import { existsSync, mkdirSync, openSync, rmSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
+import { format } from 'node:util';
+
+// Los procesos hijos no reciben el teclado (stdin 'ignore'): ninguno lo necesita y así el lanzador
+// funciona igual desde una terminal, en segundo plano o desde una tarea programada.
+let STDIO = ['ignore', 'inherit', 'inherit'];
+const AUTOSTART = process.argv.includes('--autostart');
+if (AUTOSTART) {
+  mkdirSync(LOG_DIR, { recursive: true });
+  rotateLog(LOCAL_LOG);
+  const fd = openSync(LOCAL_LOG, 'a');
+  console.log = console.error = console.warn = (...args) => writeSync(fd, `${format(...args)}\n`); // síncrono: nada se pierde con process.exit
+  STDIO = ['ignore', fd, fd];
+  console.log(`\n${AUTOSTART_MARK} ${new Date().toISOString()} =====`);
+}
 
 const fail = (message) => {
   console.error(`\n✖ ${message}`);
@@ -31,7 +52,8 @@ if (deps.length) console.log(`⚠ Dependencias desactualizadas:\n${dependencyMes
 const { default: qrcode } = await import('qrcode-terminal'); // después de comprobar que está instalado
 if (!existsSync(join(BACKEND, '.env'))) fail('Falta el archivo backend/.env (ver backend/.env.example y docs/INSTALLATION.md).');
 
-const port = Number(readEnvFile(join(BACKEND, '.env')).PORT || API_PORT);
+// Mismo orden que la API (NestJS): la variable de entorno PORT tiene prioridad sobre backend/.env.
+const port = Number(process.env.PORT || readEnvFile(join(BACKEND, '.env')).PORT || API_PORT);
 if ((await apiHealth(port)) === 'ok') {
   // No se arranca una segunda copia.
   if (await servesWeb(port)) {
@@ -44,10 +66,10 @@ if ((await apiHealth(port)) === 'ok') {
 }
 
 console.log('▶ Comprobando Docker y PostgreSQL…');
-// Los procesos hijos no reciben el teclado (stdin 'ignore'): ninguno lo necesita y así el lanzador
-// funciona igual desde una terminal, en segundo plano o desde una tarea programada.
-const QUIET_STDIN = ['ignore', 'inherit', 'inherit'];
-const dbError = await ensureDatabase(backupConfig, QUIET_STDIN);
+if (AUTOSTART && !(await waitForDocker({ log: console.log }))) {
+  fail('Docker no respondió en 5 minutos. Abre Docker Desktop y ejecuta  npm run local.');
+}
+const dbError = await ensureDatabase(backupConfig, STDIO);
 if (dbError) fail(dbError);
 console.log('✔ PostgreSQL listo');
 
@@ -95,7 +117,7 @@ console.log('▶ Iniciando EcoSur Manager…\n');
 rmSync(STOP_FLAG, { force: true });
 const api = spawn(process.execPath, ['dist/main.js'], {
   cwd: BACKEND, // mismo backend/.env y misma carpeta de archivos (STORAGE_DIR relativo) que siempre
-  stdio: QUIET_STDIN,
+  stdio: STDIO,
   env: { ...process.env, NODE_ENV: 'production', WEB_DIR: '../mobile/web-build', SWAGGER_ENABLED: 'false' },
 });
 let stopping = false;
@@ -137,10 +159,10 @@ if (lanUrl) {
   console.log(`  En la red Wi‑Fi: ${lanUrl}`);
   console.log(`  App Android:     en "Servidor" escribe  ${ip}:${port}`);
 }
-console.log('  Detener: Ctrl+C en esta ventana (o npm run local:stop)');
+console.log(AUTOSTART ? '  Detener: npm run local:stop' : '  Detener: Ctrl+C en esta ventana (o npm run local:stop)');
 console.log('──────────────────────────────────────────────────────────────');
-if (lanUrl) {
+if (lanUrl && !AUTOSTART) {
   qrcode.generate(lanUrl, { small: true });
   console.log('  Desde el celular (misma Wi‑Fi): abre la dirección de red o escanea el QR con la cámara.');
-  console.log('  Si no carga, puede ser el firewall de Windows (ver docs/LOCAL_MODE.md).\n');
+  console.log('  Si no carga, revisa el firewall:  npm run firewall -- --estado  (ver docs/LOCAL_MODE.md).\n');
 }

@@ -1,8 +1,8 @@
 /**
  * Utilidades compartidas por el modo local (local.mjs, local-build.mjs, status.mjs).
  */
-import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statfsSync, statSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, renameSync, statfsSync, statSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
@@ -97,13 +97,13 @@ export async function servesWeb(port = API_PORT) {
   return res?.status === 200 && res.type.includes('text/html');
 }
 
-/** Fecha de modificación más reciente dentro de una carpeta (recursivo). */
-export function newestMtime(path) {
-  if (!existsSync(path)) return 0;
+/** Fecha de modificación más reciente dentro de una carpeta (recursivo), sin las rutas de `skip`. */
+export function newestMtime(path, skip = []) {
+  if (!existsSync(path) || skip.includes(path)) return 0;
   const st = statSync(path);
   if (!st.isDirectory()) return st.mtimeMs;
   let newest = 0;
-  for (const entry of readdirSync(path)) newest = Math.max(newest, newestMtime(join(path, entry)));
+  for (const entry of readdirSync(path)) newest = Math.max(newest, newestMtime(join(path, entry), skip));
   return newest;
 }
 
@@ -112,7 +112,8 @@ export function buildState() {
   const apiBuilt = existsSync(API_BUILD) ? statSync(API_BUILD).mtimeMs : 0;
   const webIndex = join(WEB_BUILD, 'index.html');
   const webBuilt = existsSync(webIndex) ? statSync(webIndex).mtimeMs : 0;
-  const apiSource = Math.max(newestMtime(join(BACKEND, 'src')), newestMtime(join(BACKEND, 'prisma', 'schema.prisma')));
+  // src/generated (cliente de Prisma) se regenera solo, p. ej. al instalar; schema.prisma ya refleja sus cambios.
+  const apiSource = Math.max(newestMtime(join(BACKEND, 'src'), [join(BACKEND, 'src', 'generated')]), newestMtime(join(BACKEND, 'prisma', 'schema.prisma')));
   const webSource = Math.max(newestMtime(join(MOBILE, 'src')), newestMtime(join(MOBILE, 'assets')), newestMtime(join(MOBILE, 'app.json')));
   return {
     api: !apiBuilt ? 'missing' : apiSource > apiBuilt ? 'stale' : 'ok',
@@ -221,4 +222,133 @@ export function databaseState(container = 'ecosur-postgres') {
   const [status, health] = inspect.stdout.trim().split('|');
   const ports = spawnSync('docker', ['port', container, '5432/tcp'], { encoding: 'utf8' }).stdout.trim().split(/\r?\n/).filter(Boolean);
   return { docker: true, exists: true, status, health, ports };
+}
+
+// ── Windows: PowerShell, firewall, arranque automático y registro ──────────────────────────────
+
+/** Cadena literal de PowerShell ('…' con las comillas simples duplicadas). */
+export const psLiteral = (s) => `'${String(s).replace(/'/g, "''")}'`;
+
+/** Script de PowerShell codificado para -EncodedCommand (UTF‑16LE en base64): evita problemas de comillas. */
+export const encodePowerShell = (script) => Buffer.from(script, 'utf16le').toString('base64');
+
+/** Ejecuta PowerShell sin perfil ni preguntas: { ok, code, out, err }. */
+export function powershell(script, timeout = 60_000) {
+  const utf8 = '[Console]::OutputEncoding = [Text.Encoding]::UTF8; '; // acentos correctos en la salida
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', utf8 + script], { encoding: 'utf8', timeout });
+  return { ok: r.status === 0, code: r.status, out: (r.stdout ?? '').trim(), err: (r.stderr || r.error?.message || '').trim() };
+}
+
+/** Reglas propias de EcoSur en el Firewall de Windows (las únicas que crean o quitan los scripts). */
+export const FIREWALL_GROUP = 'EcoSur Manager';
+export const FIREWALL_RULES = {
+  api: { name: 'EcoSur Manager API', what: 'la API y la web' },
+  metro: { name: 'EcoSur Manager Metro (Expo Go)', what: 'Metro, para Expo Go' },
+};
+
+/** Script que (re)crea una regla entrante TCP solo para redes privadas. Necesita administrador. */
+export function firewallRuleScript(name, port) {
+  return [
+    `Get-NetFirewallRule -DisplayName ${psLiteral(name)} -ErrorAction SilentlyContinue | Remove-NetFirewallRule`,
+    `New-NetFirewallRule -DisplayName ${psLiteral(name)} -Group ${psLiteral(FIREWALL_GROUP)} -Direction Inbound -Protocol TCP ` +
+      `-LocalPort ${Number(port)} -Profile Private -Action Allow -Description ${psLiteral('Creada por EcoSur Manager (npm run firewall). Solo redes privadas.')} | Out-Null`,
+  ].join('; ');
+}
+
+/**
+ * Reglas propias y perfil de las redes activas, sin cambiar nada ni pedir administrador:
+ * { rules: [{ name, enabled, profile, ports }], networks: [{ name, category }] } o null si falla.
+ */
+export function firewallState() {
+  if (process.platform !== 'win32') return null;
+  const names = Object.values(FIREWALL_RULES).map((r) => psLiteral(r.name)).join(',');
+  const r = powershell(
+    `$rules = foreach ($n in @(${names})) { $x = Get-NetFirewallRule -DisplayName $n -ErrorAction SilentlyContinue; ` +
+      `if ($x) { $p = $x | Get-NetFirewallPortFilter; [pscustomobject]@{ name = $n; enabled = [string]$x.Enabled; profile = [string]$x.Profile; ports = [string]$p.LocalPort } } }; ` +
+      `$nets = Get-NetConnectionProfile | ForEach-Object { [pscustomobject]@{ name = [string]$_.Name; category = [string]$_.NetworkCategory } }; ` +
+      `[pscustomobject]@{ rules = @($rules); networks = @($nets) } | ConvertTo-Json -Depth 3 -Compress`,
+  );
+  if (!r.ok) return null;
+  try {
+    return JSON.parse(r.out);
+  } catch {
+    return null;
+  }
+}
+
+/** ¿La regla deja pasar ese puerto en redes privadas? */
+export const ruleAllows = (rule, port) =>
+  !!rule && rule.enabled === 'True' && /Private|Any/.test(rule.profile) && (rule.ports === 'Any' || rule.ports.split(/[ ,]+/).includes(String(port)));
+
+export const AUTOSTART_TASK = 'EcoSur Manager - Inicio automático';
+export const LOG_DIR = join(ROOT, 'logs');
+export const LOCAL_LOG = join(LOG_DIR, 'local.log');
+export const AUTOSTART_MARK = '===== Inicio automático';
+
+/**
+ * Script de PowerShell que ejecuta la tarea: arranca `node scripts/local.mjs --autostart` en un proceso
+ * aparte y sin ventana, y termina enseguida (la tarea queda libre; EcoSur sigue corriendo).
+ */
+export function autostartLauncherScript(node = process.execPath, root = ROOT) {
+  const script = join(root, 'scripts', 'local.mjs');
+  return `Start-Process -FilePath ${psLiteral(node)} -ArgumentList ${psLiteral(`"${script}"`)},'--autostart' -WorkingDirectory ${psLiteral(root)} -WindowStyle Hidden`;
+}
+
+/** Tarea de inicio automático: { registered, enabled, lastRun } o null si no se pudo consultar. */
+export function autostartState() {
+  if (process.platform !== 'win32') return null;
+  const r = powershell(
+    `$t = Get-ScheduledTask -TaskName ${psLiteral(AUTOSTART_TASK)} -ErrorAction SilentlyContinue; ` +
+      `if (-not $t) { '{"registered":false}' } else { $i = $t | Get-ScheduledTaskInfo; ` +
+      `[pscustomobject]@{ registered = $true; enabled = ($t.State -ne 'Disabled'); lastRun = $(if ($i.LastRunTime -and $i.LastRunTime.Year -gt 2000) { $i.LastRunTime.ToString('o') } else { $null }) } | ConvertTo-Json -Compress }`,
+  );
+  if (!r.ok) return null;
+  try {
+    return JSON.parse(r.out);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resultado del último inicio automático según el registro: { when, state: 'ok' | 'failed' | 'running', detail }
+ * o null si nunca se ejecutó. 'running' = empezó pero aún no terminó de arrancar (o se cortó).
+ */
+export function lastAutostartRun(log = LOCAL_LOG) {
+  if (!existsSync(log)) return null;
+  const text = readFileSync(log, 'utf8');
+  const start = text.lastIndexOf(AUTOSTART_MARK);
+  if (start < 0) return null;
+  const run = text.slice(start);
+  const when = new Date(run.slice(AUTOSTART_MARK.length).trim().split(' =====')[0]);
+  const failure = run.split(/\r?\n/).find((l) => l.startsWith('✖'));
+  if (failure) return { when, state: 'failed', detail: failure.slice(1).trim() };
+  if (/EcoSur Manager — modo local|ya está en marcha/.test(run)) return { when, state: 'ok' };
+  return { when, state: 'running' };
+}
+
+/** Si el registro pasa de maxBytes, lo renombra a .old (se conserva un solo archivo anterior). */
+export function rotateLog(log, maxBytes = 5 * 1024 ** 2) {
+  if (existsSync(log) && statSync(log).size > maxBytes) renameSync(log, log.replace(/\.log$/, '.old.log'));
+}
+
+export const DOCKER_DESKTOP = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Docker', 'Docker', 'Docker Desktop.exe');
+
+/**
+ * Espera a que Docker responda (al iniciar sesión, Docker Desktop tarda en arrancar). Si no responde
+ * y está instalado, lo abre una vez. Devuelve true si Docker respondió dentro del plazo.
+ */
+export async function waitForDocker({ timeoutMs = 5 * 60_000, launch = true, log = () => {} } = {}) {
+  const up = () => spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8', timeout: 20_000 }).status === 0;
+  if (up()) return true;
+  if (launch && process.platform === 'win32' && existsSync(DOCKER_DESKTOP)) {
+    log('▶ Docker no responde: abriendo Docker Desktop…');
+    spawn(DOCKER_DESKTOP, [], { detached: true, stdio: 'ignore' }).unref();
+  }
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 5000));
+    if (up()) return true;
+  }
+  return false;
 }

@@ -7,6 +7,88 @@ Para usar EcoSur Manager en el negocio sin Metro ni Expo Go. La API compilada si
 
 El modo de desarrollo (`npm run dev`) sigue existiendo para programar. Los dos usan el puerto 3000, así que **no pueden correr a la vez**.
 
+## Guía rápida
+
+Todos los comandos se escriben en la terminal de VS Code (PowerShell) desde la raíz del proyecto, `C:\dev\ecosur`, salvo que se indique otra carpeta.
+
+### 0. Preparar una copia nueva (solo la primera vez o tras clonar)
+
+```powershell
+cd C:\dev\ecosur
+npm run deps        # npm ci en raíz, backend y mobile (instala exactamente lo del package-lock.json)
+```
+
+Necesita los archivos `.env` (no están en Git): `.env` en la raíz, `backend/.env` y `mobile/.env`. Créalos desde los `.env.example` (ver [INSTALLATION.md](INSTALLATION.md)) o cópialos de otra copia del proyecto en esta PC. Después de cada `git pull` que cambie un `package-lock.json`, `npm run status` avisa y basta con repetir `npm run deps`.
+
+> Todas las copias del proyecto en esta PC usan **la misma base de datos** (proyecto de Docker `ecosurmanager`, contenedor `ecosur-postgres`). `docker-compose.yml` fija ese nombre para que una copia nueva no cree una base vacía.
+
+### 1. Arrancar EcoSur en la PC
+
+```powershell
+npm run local:build   # solo tras actualizar el código
+npm run local         # deja esta ventana abierta; Ctrl+C o npm run local:stop para detener
+npm run status        # en otra ventana, para comprobar que todo está bien
+```
+
+### 2. Abrir la versión web
+
+- En la PC: http://localhost:3000
+- Otro equipo o el navegador del celular en la misma Wi‑Fi: `http://IP-de-la-PC:3000` (la IP la muestran `npm run local` y `npm run status`).
+
+### 3. Iniciar Expo Go (desarrollo)
+
+Instala en el teléfono **Expo Go** compatible con el SDK 58 (la versión actual de la tienda). PC y teléfono en la misma Wi‑Fi.
+
+```powershell
+npm run stop          # si estaba corriendo npm run local (los dos usan el puerto 3000)
+npm run dev           # base de datos + API de desarrollo + Metro, con QR para Expo Go
+```
+
+Android: en Expo Go toca **Scan QR code** (o *Enter URL manually* con la dirección `exp://IP:8081` que muestra). iPhone: escanea el QR con la Cámara.
+
+Si ya tienes la API corriendo por separado, solo Metro: `npm run app` (raíz) o `cd mobile; npx expo start` (siempre desde `mobile`, nunca desde la raíz).
+
+**Modo LAN (predeterminado)**: Expo Go carga la app desde `IP-de-la-PC:8081` y la app usa automáticamente `http://IP-de-la-PC:3000/api/v1`. No hay que escribir nada.
+
+**Modo túnel** (solo si el teléfono no puede llegar a la PC por la Wi‑Fi: red de invitados, aislamiento de clientes, otra red):
+
+```powershell
+cd mobile; npx expo login; cd ..   # el túnel de Expo exige una cuenta de Expo (gratuita); solo la primera vez
+npm run app:tunnel                 # Metro accesible desde internet por un dominio *.exp.direct
+```
+
+El túnel **solo transporta Metro (el código de la app), no la API**. Con túnel la app no adivina el servidor: lo pide en el inicio de sesión (*Servidor*).
+- Si el teléfono está en la misma Wi‑Fi, escribe `IP-de-la-PC:3000`.
+- Si está en otra red, la API necesita su propio túnel HTTPS (por ejemplo `cloudflared tunnel --url http://localhost:3000` o `ngrok http 3000`) y en *Servidor* se escribe la dirección `https://…` que te dé. La app rechaza `http://` hacia internet a propósito; no se desactiva esa protección.
+
+### 4. Configurar el servidor desde el celular
+
+Solo hace falta en el APK instalado o con Expo Go en modo túnel (en modo LAN es automático):
+en la pantalla de inicio de sesión, **Servidor → Cambiar**, escribe `IP-de-la-PC:3000` y toca **Probar y guardar**. Detalles en [Conectar la app Android](#conectar-la-app-android).
+
+### 5. Diagnosticar errores de conexión
+
+1. En la PC: `npm run status`.
+2. En el navegador del teléfono: `http://IP-de-la-PC:3000/api/v1/health` debe mostrar `{"status":"ok",…}`.
+3. Si no carga: misma Wi‑Fi, red *Privada* en Windows y regla del firewall (ver [Diagnóstico paso a paso](#diagnóstico-paso-a-paso)). Para Expo Go en modo LAN el firewall también debe permitir el puerto **8081** (Metro).
+
+### 6. Expo Go, development build y APK
+
+| | Expo Go | Development build | APK instalable |
+|---|---|---|---|
+| Qué es | App genérica de Expo que carga tu código desde Metro | Tu app compilada con `expo-dev-client`, que carga el código desde Metro | Tu app compilada con el código incluido |
+| Necesita la PC con Metro | Sí (`npm run dev`) | Sí | No; solo `npm run local` (la API) |
+| Para qué | Programar y probar cambios al instante | Probar código nativo o plugins que Expo Go no incluye | Uso diario en el negocio |
+| Cómo se obtiene | Tienda de apps | No configurada en este proyecto (perfil `development` de `eas.json`, falta instalar `expo-dev-client`) | `npm run apk:build` |
+| Nombre, ícono, splash | Los de Expo Go | Los de EcoSur | Los de EcoSur |
+
+Todas las librerías nativas del proyecto forman parte del SDK 58 y `expo-doctor` no señala ninguna incompatible con Expo Go (solo diferencias de versión de parche). Aun así, esto no se puede comprobar con Expo Go:
+- El plugin `withLocalNetworkHttp` (permiso de `http://` en Android) no se aplica: Expo Go ya permite `http://`. Esa parte solo se verifica en el APK.
+- Nombre, ícono, splash, identificador `mx.ecosur.manager` y textos de permisos (cámara, galería) son los de Expo Go.
+- Los datos guardados (sesión, servidor) son de Expo Go, separados de los del APK.
+
+Hoy **no hace falta una development build**: no hay módulos nativos propios. Sería necesaria si se agrega una librería que no esté en Expo Go.
+
 ## Comandos (desde la raíz del proyecto)
 
 | Comando | Cuándo |
@@ -19,18 +101,20 @@ El modo de desarrollo (`npm run dev`) sigue existiendo para programar. Los dos u
 
 ## Qué revisa `npm run local` antes de arrancar
 
-1. **Docker**: si no responde, pide abrir Docker Desktop.
-2. **PostgreSQL**: lo enciende (`docker compose up -d`) y espera a que responda.
-3. **Puerto 3000 libre**: si está ocupado (por ejemplo, por `npm run dev`), pide ejecutar `npm run stop`.
-4. **Compilaciones**: si faltan, pide `npm run local:build`. Si son más antiguas que el código, solo avisa.
-5. **Migraciones**: lo comprueba **solo leyendo** (`prisma migrate status`). Si hay pendientes, se detiene y explica qué hacer; **nunca las aplica solo**.
-6. **Respaldos**: avisa si el último falló o tiene más de 2 días.
+1. **Dependencias de npm** (raíz y backend): si faltan, indica el comando (`npm run deps`); si el `package-lock.json` cambió desde la última instalación, avisa.
+2. **EcoSur ya en marcha**: si el modo local ya está corriendo, muestra sus direcciones y no arranca otra copia. Si es la API de `npm run dev`, pide `npm run stop`.
+3. **Docker y PostgreSQL**: si Docker no responde, pide abrir Docker Desktop. Si el contenedor ya corre no lo toca; si está detenido lo enciende; solo si no existe lo crea con `docker compose`. Espera a que responda.
+4. **Puerto 3000 libre**: si lo ocupa otro programa, lo indica.
+5. **Compilaciones**: si faltan, pide `npm run local:build`. Si son más antiguas que el código, solo avisa.
+6. **Migraciones**: lo comprueba **solo leyendo** (`prisma migrate status`). Si hay pendientes, se detiene y explica qué hacer; **nunca las aplica solo**.
+7. **Respaldos**: avisa si el último falló o tiene más de 2 días.
 
 Después arranca la API con `NODE_ENV=production`, la web y Swagger apagado. Esas variables se definen solo para ese proceso: `backend/.env` no se modifica. Usa la misma base, la misma carpeta de archivos (`backend/storage`) y las mismas sesiones de siempre.
 
 ## `npm run status`
 
 ```
+Dependencias npm.............. ✔ instaladas (raíz, backend, mobile)
 Docker........................ ✔ responde
 PostgreSQL.................... ✔ encendido y sano · solo en esta PC (127.0.0.1:5433)
 API (localhost:3000).......... ✔ responde · modo local (sirve la web)
@@ -115,6 +199,10 @@ Para que no cambie, reserva una IP fija para la PC en la configuración del rout
    New-NetFirewallRule -DisplayName "EcoSur Manager API" -Direction Inbound -Protocol TCP -LocalPort 3000 -Profile Private -Action Allow
    ```
    Para quitar la regla: `Remove-NetFirewallRule -DisplayName "EcoSur Manager API"`.
+   Para Expo Go en modo LAN, lo mismo con Metro:
+   ```powershell
+   New-NetFirewallRule -DisplayName "EcoSur Metro (Expo)" -Direction Inbound -Protocol TCP -LocalPort 8081 -Profile Private -Action Allow
+   ```
 
 | Mensaje en la app | Significado |
 |---|---|
@@ -130,6 +218,7 @@ Para que no cambie, reserva una IP fija para la PC en la configuración del rout
 |---|---|
 | Web (navegador) | La misma de la página: `http://localhost:3000` o `http://IP:3000`. No hay nada que configurar. |
 | Expo Go (desarrollo, `npm run dev`) | La IP de la PC desde la que Expo Go cargó la app. Automática. |
+| Expo Go con `--tunnel` | La que escribas en *Servidor* (el dominio del túnel solo sirve Metro, no la API). |
 | App instalada (APK) | La que escribas en *Servidor* (se guarda en el teléfono). |
 | Compilación para un servidor publicado | `EXPO_PUBLIC_API_URL=https://…` en `eas.json` (perfil `production`). |
 
@@ -139,8 +228,12 @@ Si guardaste una dirección en el teléfono, tiene prioridad; **Usar la automát
 
 | Mensaje | Qué hacer |
 |---|---|
+| "Faltan dependencias de npm" (antes: `ERR_MODULE_NOT_FOUND … qrcode-terminal`) | `npm run deps`. Pasa en una copia recién clonada o si se borró `node_modules`. |
 | "Docker no responde" | Abre Docker Desktop y espera a que diga *Engine running*. |
-| "El puerto 3000 ya está en uso" | `npm run stop` y vuelve a ejecutar `npm run local`. |
+| "El puerto 3000 ya está en uso por otro programa" | Ciérralo. Si es un servidor de EcoSur que quedó colgado, `npm run stop`. `npm run stop` solo detiene procesos de EcoSur: si dice "lo usa otro programa", ciérralo tú. |
+| `container name "/ecosur-postgres" is already in use` | Una versión antigua de `docker-compose.yml` sin `name: ecosurmanager`. Actualiza el código (`git pull`); **no borres el contenedor**, tiene la base real. |
+| Expo: "no se pudo crear el túnel" / pide iniciar sesión | `cd mobile; npx expo login`, o usa el modo LAN (`npm run dev`). |
+| Expo Go: "Project is incompatible with this version of Expo Go" | Actualiza Expo Go desde la tienda (debe ser compatible con el SDK 58). |
 | "Falta compilar la API o la web" | `npm run local:build`. |
 | "migraciones pendientes" | `npm run backup`, luego `npm --prefix backend run prisma:deploy`, luego `npm run local`. |
 | "La API se detuvo inesperadamente" | Lee los mensajes de arriba en la misma ventana; `npm run status` ayuda a ver si es la base de datos. |

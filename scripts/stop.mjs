@@ -5,16 +5,18 @@
  *   npm run stop          → API (3000) y Expo (8081)
  *   npm run local:stop    → solo la API del modo local (opción --api)
  *
+ * Solo detiene procesos de EcoSur: en el 3000, el que responde como la API de EcoSur (/health);
+ * en el 8081, el que se ejecuta desde esta carpeta del proyecto. Cualquier otro programa en esos
+ * puertos se deja como está y se informa.
+ *
  * No toca la base de datos (para apagarla: npm run db:stop).
  */
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { STOP_FLAG } from './local-common.mjs';
+import { API_PORT, METRO_PORT, STOP_FLAG, apiHealth, isProjectCommand, processCommandLine } from './local-common.mjs';
 
 const onlyApi = process.argv.includes('--api');
-const PORTS = onlyApi ? [3000] : [3000, 8081];
-// Avisa a "npm run local" (si está abierto en otra ventana) que la detención es voluntaria.
-if (onlyApi) writeFileSync(STOP_FLAG, String(Date.now()));
+const PORTS = onlyApi ? [API_PORT] : [API_PORT, METRO_PORT];
 const isWindows = process.platform === 'win32';
 
 function pidsOnPort(port) {
@@ -37,9 +39,23 @@ function pidsOnPort(port) {
   }
 }
 
+/** ¿El proceso que escucha en ese puerto es de EcoSur? */
+async function isEcosur(port, pid) {
+  if (port === API_PORT && ['ok', 'db-down'].includes(await apiHealth(port))) return true;
+  return isProjectCommand(processCommandLine(pid));
+}
+
 let stopped = 0;
+let foreign = 0;
 for (const port of PORTS) {
   for (const pid of pidsOnPort(port)) {
+    if (!(await isEcosur(port, pid))) {
+      console.log(`· Puerto ${port}: lo usa otro programa (proceso ${pid}); no se detiene.`);
+      foreign++;
+      continue;
+    }
+    // Avisa a "npm run local" (si está abierto en otra ventana) que la detención es voluntaria.
+    if (port === API_PORT) writeFileSync(STOP_FLAG, String(Date.now()));
     try {
       execSync(isWindows ? `taskkill /PID ${pid} /T /F` : `kill -9 ${pid}`, { stdio: 'ignore' });
       console.log(`✔ Puerto ${port}: proceso ${pid} detenido`);
@@ -54,3 +70,4 @@ if (onlyApi) {
 } else {
   console.log(stopped ? 'Listo. Ya puedes ejecutar: npm run dev' : 'No había servidores de EcoSur abiertos.');
 }
+if (foreign) console.log('Si ese programa estorba, ciérralo tú mismo (Administrador de tareas) o cambia de puerto.');

@@ -1,6 +1,11 @@
 # Base de datos local. Las credenciales se leen del archivo .env de la raíz (ver .env.example).
 # POSTGRES_PASSWORD solo se aplica al crear el volumen por primera vez; para cambiarla
 # después hay que usar ALTER USER (ver docs/BACKUPS.md).
+# Nombre fijo del proyecto: sin él, Docker lo deduce de la carpeta y cada copia del proyecto
+# (p. ej. la de OneDrive y C:\dev\ecosur) apuntaría a otro volumen, es decir, a una base vacía.
+# "ecosurmanager" es el nombre con el que se creó la base original (volumen ecosurmanager_ecosur_pgdata).
+name: ecosurmanager
+
 services:
   postgres:
     image: postgres:17-alpine

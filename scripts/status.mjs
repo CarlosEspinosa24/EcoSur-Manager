@@ -4,7 +4,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { config as backupConfig, readEnvFile } from './backup-common.mjs';
-import { API_PORT, BACKEND, METRO_PORT, apiHealth, buildState, databaseState, diskSpace, lastBackup, migrationState, pickLanIp, portInUse, servesWeb } from './local-common.mjs';
+import { API_PORT, BACKEND, METRO_PORT, apiHealth, buildState, databaseState, dependencyState, diskSpace, lastBackup, migrationState, pickLanIp, portInUse, servesWeb } from './local-common.mjs';
 import { join } from 'node:path';
 
 let problems = 0;
@@ -15,6 +15,14 @@ const row = (label, symbol, text) => {
 const fmt = (d) => d.toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
 
 console.log('EcoSur Manager — estado\n');
+
+// Dependencias de npm
+const deps = dependencyState();
+if (!deps.length) row('Dependencias npm', '✔', 'instaladas (raíz, backend, mobile)');
+else {
+  const missing = deps.some((p) => p.state === 'missing');
+  row('Dependencias npm', missing ? '✖' : '⚠', `${deps.map((p) => `${p.name} ${p.state === 'missing' ? 'sin instalar' : 'desactualizada'}`).join(' · ')} (npm run deps)`);
+}
 
 // Docker y PostgreSQL
 const db = databaseState(backupConfig.container);

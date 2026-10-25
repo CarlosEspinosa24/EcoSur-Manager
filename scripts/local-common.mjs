@@ -3,6 +3,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statfsSync, statSync } from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -59,25 +60,41 @@ const acceptsConnections = (port) =>
  */
 export const portInUse = async (port) => (await acceptsConnections(port)) || !(await canBind(port));
 
-/** Consulta /health: 'ok', 'db-down' (503), 'error' (otra respuesta) o 'off' (no responde). */
+/**
+ * GET a la PC: { status, type, body } o null si no responde. Usa node:http y no fetch: en Windows,
+ * process.exit() poco después de un fetch hace fallar a Node 24 ("Assertion failed … async.c").
+ */
+const localGet = (port, path) =>
+  new Promise((done) => {
+    const req = http.get({ host: 'localhost', port, path, agent: false, timeout: 3000 }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => (body += chunk));
+      res.on('end', () => done({ status: res.statusCode, type: res.headers['content-type'] ?? '', body }));
+    });
+    req.once('timeout', () => req.destroy());
+    req.once('error', () => done(null));
+  });
+
+/**
+ * Consulta /health: 'ok', 'db-down' (503), 'error' (otra respuesta) o 'off' (no responde).
+ * 'ok' exige la respuesta de EcoSur ({"status":"ok"}), no solo un 200 de cualquier programa.
+ */
 export async function apiHealth(port = API_PORT) {
+  const res = await localGet(port, '/api/v1/health');
+  if (!res) return 'off';
+  if (res.status === 503) return 'db-down';
   try {
-    const res = await fetch(`http://localhost:${port}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
-    if (res.ok) return 'ok';
-    return res.status === 503 ? 'db-down' : 'error';
+    return res.status === 200 && JSON.parse(res.body).status === 'ok' ? 'ok' : 'error';
   } catch {
-    return 'off';
+    return 'error';
   }
 }
 
 /** ¿La API de ese puerto sirve la web compilada (modo local) o solo la API (modo desarrollo)? */
 export async function servesWeb(port = API_PORT) {
-  try {
-    const res = await fetch(`http://localhost:${port}/`, { signal: AbortSignal.timeout(3000) });
-    return res.ok && (res.headers.get('content-type') ?? '').includes('text/html');
-  } catch {
-    return false;
-  }
+  const res = await localGet(port, '/');
+  return res?.status === 200 && res.type.includes('text/html');
 }
 
 /** Fecha de modificación más reciente dentro de una carpeta (recursivo). */
@@ -133,6 +150,67 @@ export function lastBackup(backupDir) {
   if (!line) return null;
   return { ok: line.includes('✔'), when: new Date(line.slice(1, line.indexOf(']'))), line: line.slice(line.indexOf(']') + 2) };
 }
+
+/**
+ * Dependencias de npm de cada carpeta: 'missing' si no hay node_modules (p. ej. un clon nuevo) y
+ * 'stale' si package-lock.json cambió después de la última instalación (p. ej. tras un git pull).
+ * Se comprueba antes de importar paquetes externos para mostrar un mensaje claro en vez de
+ * ERR_MODULE_NOT_FOUND.
+ */
+export function dependencyState(dirs = [ROOT, BACKEND, MOBILE]) {
+  const problems = [];
+  for (const dir of dirs) {
+    const name = dir === ROOT ? 'raíz' : dir.slice(ROOT.length + 1);
+    const command = dir === ROOT ? 'npm ci' : `npm --prefix ${name} ci`;
+    const installed = join(dir, 'node_modules', '.package-lock.json'); // lo escribe npm al instalar
+    if (!existsSync(installed)) problems.push({ name, state: 'missing', command });
+    else if (statSync(join(dir, 'package-lock.json')).mtimeMs > statSync(installed).mtimeMs + 1000) {
+      problems.push({ name, state: 'stale', command });
+    }
+  }
+  return problems;
+}
+
+/** Mensaje para dependencyState(): qué falta y el comando que lo corrige. */
+export function dependencyMessage(problems) {
+  return (
+    problems.map((p) => `  · ${p.name}: ${p.state === 'missing' ? 'sin instalar' : 'el lockfile cambió desde la última instalación'} → ${p.command}`).join('\n') +
+    '\n  O todas a la vez:  npm run deps'
+  );
+}
+
+/**
+ * Enciende PostgreSQL sin duplicar nada: si el contenedor ya corre no hace nada, si está detenido lo
+ * arranca tal cual y solo si no existe lo crea con docker compose. Así no se recrea el contenedor de la
+ * base real al trabajar desde otra copia del proyecto. Devuelve un mensaje de error o null.
+ */
+export async function ensureDatabase({ container, dbUser }, stdio = ['ignore', 'inherit', 'inherit']) {
+  const db = databaseState(container);
+  if (!db.docker) return 'Docker no responde. Abre Docker Desktop, espera a que diga "Engine running" y vuelve a intentarlo.';
+  if (!db.exists) {
+    if (!existsSync(join(ROOT, '.env'))) return 'Falta el archivo .env de la raíz (ver .env.example y docs/INSTALLATION.md).';
+    if (spawnSync('docker compose up -d', { cwd: ROOT, shell: true, stdio }).status !== 0) return 'No se pudo crear la base de datos con docker compose.';
+  } else if (db.status !== 'running') {
+    if (spawnSync('docker', ['start', container], { stdio }).status !== 0) return `No se pudo encender el contenedor ${container}.`;
+  }
+  for (let i = 0; i < 30; i++) {
+    if (spawnSync('docker', ['exec', container, 'pg_isready', '-U', dbUser], { encoding: 'utf8' }).status === 0) return null;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return `PostgreSQL no respondió en 30 segundos. Revisa Docker Desktop (contenedor ${container}).`;
+}
+
+/** Línea de comandos de un proceso (para no detener programas ajenos a EcoSur), o '' si no se puede leer. */
+export function processCommandLine(pid) {
+  const r =
+    process.platform === 'win32'
+      ? spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`], { encoding: 'utf8' })
+      : spawnSync('ps', ['-o', 'args=', '-p', String(pid)], { encoding: 'utf8' });
+  return (r.stdout ?? '').trim();
+}
+
+/** ¿La línea de comandos pertenece a esta copia del proyecto? */
+export const isProjectCommand = (commandLine) => commandLine.toLowerCase().replaceAll('/', '\\').includes(ROOT.toLowerCase().replaceAll('/', '\\'));
 
 /** Estado de Docker y del contenedor de la base, sin cambiar nada. */
 export function databaseState(container = 'ecosur-postgres') {

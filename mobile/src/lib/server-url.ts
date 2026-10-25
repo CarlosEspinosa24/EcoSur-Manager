@@ -114,8 +114,10 @@ export function resolveApiUrl({ platform, saved, configured, hostUri, location }
     if (n.ok) return { url: n.url, source: 'saved', warning };
   }
   if (build) return { url: build, source: 'build', warning };
+  // Solo si Expo Go cargó la app por la red local. Con `expo start --tunnel` el host es un dominio
+  // público (*.exp.direct) que reenvía Metro, no la API: la dirección se pide en el login.
   const host = hostUri?.split(':')[0];
-  if (host) return { url: `http://${host}:${DEFAULT_API_PORT}${API_PATH}`, source: 'expo', warning };
+  if (host && isLocalNetworkHost(host)) return { url: `http://${host}:${DEFAULT_API_PORT}${API_PATH}`, source: 'expo', warning };
   return { url: '', source: 'none', warning };
 }
 

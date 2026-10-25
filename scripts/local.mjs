@@ -1,8 +1,9 @@
 /**
  * Modo local de EcoSur Manager (uso diario, sin Metro ni Expo Go):  npm run local
  *
- *  1. Comprueba Docker y enciende PostgreSQL (docker compose up -d).
- *  2. Comprueba que el puerto 3000 esté libre y que existan las compilaciones (npm run local:build).
+ *  1. Comprueba las dependencias de npm, Docker y enciende PostgreSQL (sin recrear el contenedor).
+ *  2. Comprueba que el puerto 3000 esté libre (si EcoSur ya está en marcha, lo indica y no arranca
+ *     otra copia) y que existan las compilaciones (npm run local:build).
  *  3. Revisa, solo leyendo, que no haya migraciones pendientes (nunca las aplica).
  *  4. Avisa si el último respaldo falló o es antiguo.
  *  5. Arranca la API compilada, que también sirve la web: http://localhost:3000
@@ -10,10 +11,9 @@
  * Ctrl+C (o npm run local:stop) detiene la API; la base de datos sigue encendida para los respaldos.
  * No modifica .env: NODE_ENV, WEB_DIR y SWAGGER_ENABLED se definen solo para este proceso.
  */
-import { spawn, spawnSync } from 'node:child_process';
-import qrcode from 'qrcode-terminal';
+import { spawn } from 'node:child_process';
 import { config as backupConfig, readEnvFile } from './backup-common.mjs';
-import { API_PORT, BACKEND, apiHealth, buildState, diskSpace, lastBackup, migrationState, pickLanIp, portInUse, ROOT, STOP_FLAG } from './local-common.mjs';
+import { API_PORT, BACKEND, apiHealth, buildState, dependencyMessage, dependencyState, diskSpace, ensureDatabase, lastBackup, migrationState, pickLanIp, portInUse, servesWeb, STOP_FLAG } from './local-common.mjs';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,32 +23,39 @@ const fail = (message) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// 1. Docker y PostgreSQL
-console.log('▶ Comprobando Docker y PostgreSQL…');
-if (spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], { encoding: 'utf8' }).status !== 0) {
-  fail('Docker no responde. Abre Docker Desktop, espera a que diga "Engine running" y vuelve a intentarlo.');
+// 1. Dependencias, Docker y PostgreSQL
+// La web se sirve compilada, así que aquí no hace falta mobile/node_modules (solo para local:build).
+const deps = dependencyState().filter((p) => p.name !== 'mobile');
+if (deps.some((p) => p.state === 'missing')) fail(`Faltan dependencias de npm:\n${dependencyMessage(deps)}`);
+if (deps.length) console.log(`⚠ Dependencias desactualizadas:\n${dependencyMessage(deps)}`);
+const { default: qrcode } = await import('qrcode-terminal'); // después de comprobar que está instalado
+if (!existsSync(join(BACKEND, '.env'))) fail('Falta el archivo backend/.env (ver backend/.env.example y docs/INSTALLATION.md).');
+
+const port = Number(readEnvFile(join(BACKEND, '.env')).PORT || API_PORT);
+if ((await apiHealth(port)) === 'ok') {
+  // No se arranca una segunda copia.
+  if (await servesWeb(port)) {
+    console.log(`✔ EcoSur Manager ya está en marcha en modo local: http://localhost:${port}`);
+    const ip = pickLanIp();
+    if (ip) console.log(`  En la red Wi‑Fi: http://${ip}:${port}  ·  Detener: npm run local:stop`);
+    process.exit(0);
+  }
+  fail(`La API de desarrollo ("npm run dev") ya usa el puerto ${port}. Detenla con  npm run stop  y vuelve a ejecutar  npm run local.`);
 }
-if (!existsSync(join(ROOT, '.env'))) fail('Falta el archivo .env de la raíz (ver .env.example y docs/INSTALLATION.md).');
+
+console.log('▶ Comprobando Docker y PostgreSQL…');
 // Los procesos hijos no reciben el teclado (stdin 'ignore'): ninguno lo necesita y así el lanzador
 // funciona igual desde una terminal, en segundo plano o desde una tarea programada.
 const QUIET_STDIN = ['ignore', 'inherit', 'inherit'];
-if (spawnSync('docker compose up -d', { cwd: ROOT, shell: true, stdio: QUIET_STDIN }).status !== 0) {
-  fail('No se pudo iniciar la base de datos con docker compose.');
-}
-let dbReady = false;
-for (let i = 0; i < 30 && !dbReady; i++) {
-  dbReady = spawnSync('docker', ['exec', backupConfig.container, 'pg_isready', '-U', backupConfig.dbUser], { encoding: 'utf8' }).status === 0;
-  if (!dbReady) await sleep(1000);
-}
-if (!dbReady) fail('PostgreSQL no respondió en 30 segundos. Revisa Docker Desktop (contenedor ecosur-postgres).');
+const dbError = await ensureDatabase(backupConfig, QUIET_STDIN);
+if (dbError) fail(dbError);
 console.log('✔ PostgreSQL listo');
 
 // 2. Puerto y compilaciones
-const port = Number(readEnvFile(join(BACKEND, '.env')).PORT || API_PORT);
 if (await portInUse(port)) {
   fail(
-    `El puerto ${port} ya está en uso: probablemente está corriendo "npm run dev" u otro servidor.\n` +
-      '  Ejecuta  npm run stop  y luego  npm run local  otra vez.',
+    `El puerto ${port} ya está en uso por otro programa (no responde como EcoSur Manager).\n` +
+      '  Ciérralo (o, si es un servidor de EcoSur que quedó colgado, ejecuta  npm run stop) y vuelve a ejecutar  npm run local.',
   );
 }
 const builds = buildState();

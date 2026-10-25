@@ -1,7 +1,7 @@
 /**
- * Arranca todo el entorno de desarrollo con un solo comando:  npm run dev
+ * Arranca todo el entorno de desarrollo (Expo Go) con un solo comando:  npm run dev
  *
- *  1. Levanta PostgreSQL (docker compose).
+ *  1. Comprueba las dependencias de npm y enciende PostgreSQL (sin recrear el contenedor).
  *  2. Detecta la IP Wi‑Fi de la PC y se la indica a Expo, para que la app (que calcula
  *     la URL de la API a partir de esa IP) y el servidor de Expo usen la misma dirección.
  *  3. Muestra el QR y la dirección exp://… para abrir la app en Expo Go.
@@ -9,64 +9,40 @@
  *
  * Si la IP elegida no es la correcta:  $env:DEV_HOST="192.168.1.50"; npm run dev
  */
-import { spawn, spawnSync } from 'node:child_process';
-import net from 'node:net';
-import os from 'node:os';
-import qrcode from 'qrcode-terminal';
+import { spawn } from 'node:child_process';
+import { config as backupConfig } from './backup-common.mjs';
+import { API_PORT, METRO_PORT, dependencyMessage, dependencyState, ensureDatabase, pickLanIp, portInUse } from './local-common.mjs';
 
-const EXPO_PORT = 8081;
-const API_PORT = 3000;
-
-function pickLanIp() {
-  if (process.env.DEV_HOST) return process.env.DEV_HOST;
-  const candidates = [];
-  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
-    for (const a of addrs ?? []) {
-      if (a.family !== 'IPv4' || a.internal || a.address.startsWith('169.254.')) continue;
-      // Adaptadores virtuales (WSL, Hyper-V, VirtualBox, VMware, Docker) no son alcanzables desde el teléfono.
-      if (/vethernet|virtualbox|vmware|hyper-v|docker|wsl|loopback/i.test(name)) continue;
-      const score = /wi-?fi|wlan|wireless|inal[aá]mbrica/i.test(name) ? 2 : /ethernet|eth|en\d/i.test(name) ? 1 : 0;
-      candidates.push({ name, address: a.address, score });
-    }
-  }
-  candidates.sort((a, b) => b.score - a.score);
-  return candidates[0]?.address ?? null;
-}
-
-const portInUse = (port) =>
-  new Promise((resolve) => {
-    const s = net.createServer();
-    s.once('error', () => resolve(true));
-    s.once('listening', () => s.close(() => resolve(false)));
-    s.listen(port, '0.0.0.0');
-  });
-
-// 1. Base de datos
-console.log('▶ Levantando PostgreSQL (Docker)…');
-const db = spawnSync('docker compose up -d', { stdio: 'inherit', shell: true });
-if (db.status !== 0) {
-  console.error('\n✖ No se pudo iniciar la base de datos. ¿Está abierto Docker Desktop?');
+const fail = (message) => {
+  console.error(`\n✖ ${message}`);
   process.exit(1);
-}
+};
+
+// 1. Dependencias y base de datos
+const deps = dependencyState();
+if (deps.some((p) => p.state === 'missing')) fail(`Faltan dependencias de npm:\n${dependencyMessage(deps)}`);
+if (deps.length) console.log(`⚠ Dependencias desactualizadas:\n${dependencyMessage(deps)}`);
+const { default: qrcode } = await import('qrcode-terminal'); // después de comprobar que está instalado
+
+console.log('▶ Comprobando Docker y PostgreSQL…');
+const dbError = await ensureDatabase(backupConfig);
+if (dbError) fail(dbError);
+console.log('✔ PostgreSQL listo');
 
 // 2. Puertos libres
-for (const [port, what] of [[API_PORT, 'la API'], [EXPO_PORT, 'Expo']]) {
+for (const [port, what] of [[API_PORT, 'la API'], [METRO_PORT, 'Expo']]) {
   if (await portInUse(port)) {
-    console.error(
-      `\n✖ El puerto ${port} (${what}) ya está en uso: quedó un servidor abierto de antes.\n` +
+    fail(
+      `El puerto ${port} (${what}) ya está en uso: quedó un servidor abierto de antes o está corriendo "npm run local".\n` +
         '  Ejecuta  npm run stop  y luego  npm run dev  otra vez.',
     );
-    process.exit(1);
   }
 }
 
 // 3. IP y QR
 const ip = pickLanIp();
-if (!ip) {
-  console.error('\n✖ No encontré una red Wi‑Fi/Ethernet. Conéctate a una red o define $env:DEV_HOST.');
-  process.exit(1);
-}
-const expUrl = `exp://${ip}:${EXPO_PORT}`;
+if (!ip) fail('No encontré una red Wi‑Fi/Ethernet. Conéctate a una red o define $env:DEV_HOST.');
+const expUrl = `exp://${ip}:${METRO_PORT}`;
 console.log('\n──────────────────────────────────────────────────────────────');
 console.log('  EcoSur Manager — modo desarrollo');
 console.log(`  App (Expo Go):   ${expUrl}`);

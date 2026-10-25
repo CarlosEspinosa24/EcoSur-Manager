@@ -92,6 +92,11 @@ describe('resolveApiUrl', () => {
     expect(resolveApiUrl({ platform: 'android', configured: '' })).toEqual({ url: '', source: 'none' });
   });
 
+  it('Expo Go con --tunnel: no inventa la API en el dominio del túnel (se pide en el login)', () => {
+    expect(resolveApiUrl({ platform: 'android', configured: 'auto', hostUri: 'abc123-anonymous-8081.exp.direct' })).toEqual({ url: '', source: 'none' });
+    expect(resolveApiUrl({ platform: 'android', saved: 'http://192.168.1.77:3000/api/v1', hostUri: 'abc123.exp.direct:80' }).source).toBe('saved');
+  });
+
   it('ignora una EXPO_PUBLIC_API_URL inválida y lo avisa', () => {
     const r = resolveApiUrl({ platform: 'android', configured: 'http://ecosur.mx', hostUri: '192.168.1.20:8081' });
     expect(r.source).toBe('expo');

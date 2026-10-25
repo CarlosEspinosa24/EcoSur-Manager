@@ -4,7 +4,14 @@
  * porque recompilar backend/dist detiene la API de "npm run dev" o del modo local.
  */
 import { spawnSync } from 'node:child_process';
-import { API_PORT, BACKEND, ROOT, portInUse } from './local-common.mjs';
+import { API_PORT, BACKEND, MOBILE, ROOT, dependencyMessage, dependencyState, portInUse } from './local-common.mjs';
+
+const deps = dependencyState([BACKEND, MOBILE]);
+if (deps.some((p) => p.state === 'missing')) {
+  console.error(`✖ Faltan dependencias de npm:\n${dependencyMessage(deps)}`);
+  process.exit(1);
+}
+if (deps.length) console.log(`⚠ Dependencias desactualizadas (conviene instalarlas antes de compilar):\n${dependencyMessage(deps)}`);
 
 if (await portInUse(API_PORT)) {
   console.error(

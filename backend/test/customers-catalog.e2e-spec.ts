@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   createCustomer,
   createItem,
@@ -90,6 +91,22 @@ describe('Clientes y catálogo (e2e)', () => {
         .expect(200);
       expect(all.body.items).toHaveLength(1);
       await ctx.api.get(`/customers/${c.id}`).expect(200);
+    });
+
+    it('no permite cotizar ni vender a un cliente desactivado, y sí al reactivarlo', async () => {
+      const c = await createCustomer(ctx);
+      const item = { itemType: 'SERVICE', description: 'Mantenimiento', quantity: '1', unitPrice: '500', taxRateId: null };
+      await ctx.api.patch(`/customers/${c.id}/active`, { isActive: false }).expect(200);
+
+      const quote = await ctx.api.post('/quotes', { customerId: c.id, items: [item] }).expect(400);
+      expect(quote.body.code).toBe('CUSTOMER_INACTIVE');
+      const sale = await ctx.api.post('/sales', { customerId: c.id, clientRequestId: randomUUID(), items: [item] }).expect(400);
+      expect(sale.body.code).toBe('CUSTOMER_INACTIVE');
+      expect(await ctx.prisma.quote.count({ where: { customerId: c.id } })).toBe(0);
+      expect(await ctx.prisma.sale.count({ where: { customerId: c.id } })).toBe(0);
+
+      await ctx.api.patch(`/customers/${c.id}/active`, { isActive: true }).expect(200);
+      await ctx.api.post('/quotes', { customerId: c.id, items: [item] }).expect(201);
     });
 
     it('no expone un endpoint para borrar clientes', async () => {

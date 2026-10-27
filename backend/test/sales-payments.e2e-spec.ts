@@ -158,6 +158,39 @@ describe('Ventas y pagos (e2e)', () => {
       await pay(sale.id, '-10').expect(400);
     });
 
+    it('rechaza métodos de pago desactivados o inexistentes sin tocar el saldo', async () => {
+      const sale = await directSale('900');
+      // sortOrder alto: no cambia el método que usan las demás pruebas (el primero de la lista)
+      const method = await ctx.api
+        .post('/settings/payment-methods', { name: `Vales ${randomUUID().slice(0, 8)}`, sortOrder: 9999 })
+        .expect(201);
+      await ctx.api.post('/payments', { saleId: sale.id, amount: '100', paymentMethodId: method.body.id, clientRequestId: randomUUID() }).expect(201);
+
+      await ctx.api.patch(`/settings/payment-methods/${method.body.id}`, { isActive: false }).expect(200);
+      const inactive = await ctx.api
+        .post('/payments', { saleId: sale.id, amount: '100', paymentMethodId: method.body.id, clientRequestId: randomUUID() })
+        .expect(400);
+      expect(inactive.body.code).toBe('PAYMENT_METHOD_INVALID');
+      const missing = await ctx.api
+        .post('/payments', { saleId: sale.id, amount: '100', paymentMethodId: randomUUID(), clientRequestId: randomUUID() })
+        .expect(400);
+      expect(missing.body.code).toBe('PAYMENT_METHOD_INVALID');
+
+      const s = await ctx.api.get(`/sales/${sale.id}`).expect(200);
+      expect(s.body.balance).toBe('800'); // solo cuenta el pago con el método activo
+    });
+
+    it('rechaza pagos con fecha futura', async () => {
+      const sale = await directSale('400');
+      const future = new Date(Date.now() + 2 * 86400000).toISOString();
+      const res = await ctx.api
+        .post('/payments', { saleId: sale.id, amount: '100', paymentMethodId: methodId, clientRequestId: randomUUID(), paidAt: future })
+        .expect(400);
+      expect(res.body.code).toBe('INVALID_DATE');
+      const s = await ctx.api.get(`/sales/${sale.id}`).expect(200);
+      expect(s.body.balance).toBe('400');
+    });
+
     it('no duplica un pago reintentado con el mismo clientRequestId', async () => {
       const sale = await directSale('2000');
       const key = randomUUID();

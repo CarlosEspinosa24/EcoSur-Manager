@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-_Última actualización: 2026-10-25_
+_Última actualización: 2026-10-27_
 
 ## Resumen
 
@@ -30,7 +30,11 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
   - `npm run local:autostart`: tarea al iniciar sesión que ejecuta `local.mjs --autostart` sin ventana, abre Docker Desktop si hace falta y registra todo en `logs/local.log`.
   - `npm run status` muestra red, firewall y resultado del último arranque automático. 13 pruebas nuevas de los scripts (`npm run test:scripts`).
   - Verificado: consultas sin administrador; arranque oculto completo (salud por localhost y por IP, sobrevive al terminar la tarea, registro correcto) y sin duplicar si ya está en marcha. **Pendiente de que el usuario lo ejecute**: crear la regla (requiere aceptar el aviso de administrador) y registrar la tarea (la creación de tareas persistentes la autoriza el usuario).
-- 2.6 🟡 Regresión con el teléfono físico: el usuario confirmó con Expo Go datos compartidos entre PC y teléfono y generación de PDF. Falta el recorrido completo de [TESTING.md](TESTING.md#pruebas-manuales-en-el-teléfono-pendiente-de-ejecutar-por-el-usuario).
+- 2.6 🟡 Pruebas con el teléfono (Expo Go).
+  - Confirmado por el usuario: conexión, inicio de sesión, datos compartidos entre PC y teléfono y al menos un PDF.
+  - Automatizadas (2026-10-27): matriz de cobertura en [TESTING.md](TESTING.md#matriz-de-cobertura-etapa-26); 10 pruebas nuevas (5 e2e, 3 + 2 de CSV, 8 de sesión). Todo en verde: e2e 79/79 contra `ecosur_test`, unitarias 24/24, móvil 44/44, scripts 13/13, lint y tipos.
+  - Defectos encontrados, **pendientes de corregir** (siguiente etapa): (1) el CSV no neutraliza fórmulas (`+52…`, `=…`); (2) la app cierra la sesión si la renovación del token falla por red o 503. Ver [TESTING.md](TESTING.md#huecos-y-defectos-revisión-2026-10-25).
+  - Falta el recorrido manual de [PRUEBAS_2.6.md](PRUEBAS_2.6.md), empezando por la prueba 1 (reabrir la app y cerrar sesión).
 - 2.7 ⏳ APK final: recompilar, instalar y validar en el teléfono (último paso del proyecto).
 
 ## Etapas
@@ -98,8 +102,10 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 4. ¿Se requiere control de inventario?
 
 ## Siguiente paso recomendado
-1. Activar en la PC: `npm run firewall` y `npm run local:autostart` (ver [LOCAL_MODE.md](LOCAL_MODE.md#firewall)).
-2. Etapa 2.6: completar con Expo Go los recorridos de [TESTING.md](TESTING.md#pruebas-manuales-en-el-teléfono-pendiente-de-ejecutar-por-el-usuario) y reportar cualquier falla.
+Regla de firewall de EcoSur ya activa. El arranque sigue siendo manual (`npm run local`) por decisión del usuario; `npm run local:autostart` queda disponible, sin activar.
+
+1. Corregir los defectos 1 (CSV) y 2 (sesión al fallar la renovación) documentados en [TESTING.md](TESTING.md#huecos-y-defectos-revisión-2026-10-25).
+2. Etapa 2.6: completar con Expo Go los recorridos de [PRUEBAS_2.6.md](PRUEBAS_2.6.md) y reportar cualquier falla.
 3. Capturar los datos reales del negocio en Configuración.
 4. Etapa 2.7 (último paso): recompilar el APK, instalarlo y validarlo en el teléfono.
 5. Producción en internet (opcional): elegir proveedor de hosting y ejecutar [DEPLOYMENT.md](DEPLOYMENT.md).

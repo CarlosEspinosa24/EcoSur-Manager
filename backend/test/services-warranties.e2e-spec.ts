@@ -315,6 +315,48 @@ describe('Órdenes de servicio y garantías (e2e)', () => {
       expect(res.body.code).toBe('DESCRIPTION_REQUIRED');
     });
 
+    it('no vincula una garantía a la venta o al concepto de otro cliente', async () => {
+      const other = await createCustomer(ctx);
+      const sellTo = (customerId: string) =>
+        ctx.api
+          .post('/sales', {
+            customerId,
+            clientRequestId: randomUUID(),
+            items: [{ itemType: 'PRODUCT', description: `Batería ${RUN}`, quantity: '1', unitPrice: '2000', taxRateId: null }],
+          })
+          .expect(201);
+      const otherSale = (await sellTo(other.id)).body;
+      const ownSale = (await sellTo(customer.id)).body;
+      const base = { customerId: customer.id, type: 'MANUFACTURER', startDate: '2026-02-01', durationMonths: 12 };
+
+      const bySale = await ctx.api.post('/warranties', { ...base, saleId: otherSale.id }).expect(400);
+      expect(bySale.body.code).toBe('CUSTOMER_MISMATCH');
+      const byItem = await ctx.api.post('/warranties', { ...base, saleItemId: otherSale.items[0].id }).expect(400);
+      expect(byItem.body.code).toBe('CUSTOMER_MISMATCH');
+      const crossed = await ctx.api
+        .post('/warranties', { ...base, saleId: ownSale.id, saleItemId: otherSale.items[0].id })
+        .expect(400);
+      expect(crossed.body.code).toBe('CUSTOMER_MISMATCH');
+      expect(await ctx.prisma.warranty.count({ where: { saleId: otherSale.id } })).toBe(0);
+    });
+
+    it('una garantía anulada no se puede editar ni anular otra vez', async () => {
+      const w = await ctx.api
+        .post('/warranties', { customerId: customer.id, type: 'WORKMANSHIP', itemDescription: `Cableado ${RUN}`, startDate: '2026-03-01', durationMonths: 6 })
+        .expect(201);
+      await ctx.api.post(`/warranties/${w.body.id}/void`, { reason: 'Duplicada' }).expect(201);
+
+      const edit = await ctx.api.patch(`/warranties/${w.body.id}`, { durationMonths: 24 }).expect(409);
+      expect(edit.body.code).toBe('WARRANTY_VOID');
+      const again = await ctx.api.post(`/warranties/${w.body.id}/void`, { reason: 'Otra vez' }).expect(409);
+      expect(again.body.code).toBe('WARRANTY_VOID');
+
+      const detail = await ctx.api.get(`/warranties/${w.body.id}`).expect(200);
+      expect(detail.body.effectiveStatus).toBe('VOID');
+      expect(detail.body.voidReason).toBe('Duplicada'); // conserva el motivo original
+      expect(detail.body.endDate.slice(0, 10)).toBe('2026-09-01');
+    });
+
     it('registra incidencias y su resolución', async () => {
       const w = await ctx.api
         .post('/warranties', {

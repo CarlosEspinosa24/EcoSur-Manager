@@ -95,6 +95,26 @@ describe('Dashboard, reportes y búsqueda (e2e)', () => {
     expect(res.text).toContain(`${day},3,12600.00`);
   });
 
+  it('el CSV de saldos neutraliza fórmulas sin alterar teléfonos ni importes', async () => {
+    const phone = `+52 55 ${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+    const evil = await createCustomer(ctx, { name: `=HYPERLINK("http://ejemplo.invalid";"${RUN}")`, phone });
+    await ctx.api
+      .post('/sales', {
+        customerId: evil.id,
+        clientRequestId: randomUUID(),
+        items: [{ itemType: 'SERVICE', description: 'Revisión', quantity: '1', unitPrice: '750', taxRateId: null }],
+      })
+      .expect(201);
+
+    const res = await ctx.api.get('/reports/receivables?format=csv').expect(200);
+    const row = res.text.split('\r\n').find((l) => l.includes(RUN) && l.includes('HYPERLINK'));
+    expect(row).toBeDefined();
+    // Nombre y teléfono empiezan con apóstrofo (texto para Excel); el nombre va entre comillas por sus comillas internas.
+    expect(row).toContain(`"'=HYPERLINK(""http://ejemplo.invalid"";""${RUN}"")"`);
+    expect(row).toContain(`,'${phone},`);
+    expect(row).toMatch(/,750\.00,750\.00$/); // importes intactos
+  });
+
   it('reporta productos más vendidos y saldos por cliente', async () => {
     const top = await ctx.api.get(`/reports/top-items?from=${day}&to=${day}`).expect(200);
     expect(top.body.items[0]).toMatchObject({

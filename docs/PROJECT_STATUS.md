@@ -33,7 +33,7 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - 2.6 🟡 Pruebas con el teléfono (Expo Go).
   - Confirmado por el usuario: conexión, inicio de sesión, datos compartidos entre PC y teléfono y al menos un PDF.
   - Automatizadas (2026-10-27): matriz de cobertura en [TESTING.md](TESTING.md#matriz-de-cobertura-etapa-26); 10 pruebas nuevas (5 e2e, 3 + 2 de CSV, 8 de sesión). Todo en verde: e2e 79/79 contra `ecosur_test`, unitarias 24/24, móvil 44/44, scripts 13/13, lint y tipos.
-  - Defectos encontrados, **pendientes de corregir** (siguiente etapa): (1) el CSV no neutraliza fórmulas (`+52…`, `=…`); (2) la app cierra la sesión si la renovación del token falla por red o 503. Ver [TESTING.md](TESTING.md#huecos-y-defectos-revisión-2026-10-25).
+  - Defectos encontrados y **corregidos (2026-10-27)**: (1) el CSV ahora neutraliza fórmulas (`+52…`, `=…`) sin alterar importes; (2) la app ya no cierra la sesión si la renovación del token falla por red, tiempo agotado o 5xx (solo si el servidor rechaza el token). También se corrigió un defecto latente de la renovación sin refresh token. Resultados: e2e 80/80 contra `ecosur_test`, unitarias 32/32, móvil 62/62, scripts 13/13, lint y tipos. Ver [TESTING.md](TESTING.md#huecos-y-defectos-revisión-2026-10-25-corregidos-2026-10-27).
   - Falta el recorrido manual de [PRUEBAS_2.6.md](PRUEBAS_2.6.md), empezando por la prueba 1 (reabrir la app y cerrar sesión).
 - 2.7 ⏳ APK final: recompilar, instalar y validar en el teléfono (último paso del proyecto).
 
@@ -104,8 +104,7 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 ## Siguiente paso recomendado
 Regla de firewall de EcoSur ya activa. El arranque sigue siendo manual (`npm run local`) por decisión del usuario; `npm run local:autostart` queda disponible, sin activar.
 
-1. Corregir los defectos 1 (CSV) y 2 (sesión al fallar la renovación) documentados en [TESTING.md](TESTING.md#huecos-y-defectos-revisión-2026-10-25).
-2. Etapa 2.6: completar con Expo Go los recorridos de [PRUEBAS_2.6.md](PRUEBAS_2.6.md) y reportar cualquier falla.
-3. Capturar los datos reales del negocio en Configuración.
-4. Etapa 2.7 (último paso): recompilar el APK, instalarlo y validarlo en el teléfono.
-5. Producción en internet (opcional): elegir proveedor de hosting y ejecutar [DEPLOYMENT.md](DEPLOYMENT.md).
+1. Etapa 2.6: completar con Expo Go los recorridos de [PRUEBAS_2.6.md](PRUEBAS_2.6.md), incluidas las comprobaciones manuales de las dos correcciones, y reportar cualquier falla.
+2. Capturar los datos reales del negocio en Configuración.
+3. Etapa 2.7 (último paso): recompilar el APK, instalarlo y validarlo en el teléfono.
+4. Producción en internet (opcional): elegir proveedor de hosting y ejecutar [DEPLOYMENT.md](DEPLOYMENT.md).

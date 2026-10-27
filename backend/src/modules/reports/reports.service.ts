@@ -377,13 +377,35 @@ function periodLabel(d: Date, groupBy: 'day' | 'month') {
   return groupBy === 'month' ? iso.slice(0, 7) : iso.slice(0, 10);
 }
 
-/** Convierte filas a CSV (separador coma, comillas dobles, BOM para que Excel lea acentos). */
+/** Número simple (p. ej. un importe "-150.00"): se exporta tal cual para que Excel lo sume. */
+const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
+/**
+ * Inicio peligroso de una celda (inyección de fórmulas, OWASP "CSV Injection"): = + - @ y sus
+ * variantes de ancho completo, también tras espacios o caracteres de control/invisibles que Excel
+ * ignora, y un tabulador o retorno de carro inicial.
+ */
+const FORMULA_START = /^[\s\p{Cc}\p{Cf}\u00a0\u2000-\u200f\u2028\u2029\u3000]*[=+\-@\uff1d\uff0b\uff0d\uff20]|^[\t\r]/u;
+
+/**
+ * Neutraliza un texto que Excel tomaría como fórmula anteponiendo un apóstrofo: Excel lo muestra como
+ * texto. Afecta, por ejemplo, a un teléfono "+52 55 1234 5678" (sin esto, Excel muestra #¿NOMBRE?)
+ * o a un nombre "=HIPERVINCULO(…)". Los importes negativos ("-150.00") no se tocan.
+ */
+export function neutralizeFormula(s: string): string {
+  if (s.startsWith('-') && PLAIN_NUMBER.test(s)) return s;
+  return FORMULA_START.test(s) ? `'${s}` : s;
+}
+
+/**
+ * Convierte filas a CSV (separador coma, comillas dobles, BOM para que Excel lea acentos).
+ * Los textos que Excel interpretaría como fórmula se neutralizan (ver neutralizeFormula).
+ */
 export function toCsv(rows: Record<string, unknown>[], columns: { key: string; label: string }[]) {
   const toText = (v: unknown): string => {
-    if (typeof v === 'string') return v;
+    if (typeof v === 'string') return neutralizeFormula(v);
     if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint') return `${v}`;
     if (v === null || v === undefined) return '';
-    return JSON.stringify(v);
+    return neutralizeFormula(JSON.stringify(v));
   };
   const escape = (v: unknown) => {
     const s = toText(v);

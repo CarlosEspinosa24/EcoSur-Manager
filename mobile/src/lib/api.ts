@@ -68,31 +68,66 @@ export async function apiFetch(path: string, init: RequestInit, timeoutMs = TIME
   }
 }
 
-let refreshing: Promise<boolean> | null = null;
+const SESSION_EXPIRED = 'Tu sesión expiró. Inicia sesión nuevamente.';
+
+/**
+ * Resultado de renovar la sesión:
+ * - renewed: tokens nuevos guardados.
+ * - rejected: el servidor rechazó el refresh token (401, o 400/403: nunca volverá a servir); se cerró la sesión.
+ * - unavailable: no se pudo renovar por ahora (sin red, tiempo agotado, 5xx, 429…). La sesión se conserva
+ *   y `error` explica qué pasó; la siguiente acción del usuario vuelve a intentarlo.
+ */
+type RefreshResult = { status: 'renewed' } | { status: 'rejected' } | { status: 'unavailable'; error: ApiError };
+
+/** Respuestas con las que el servidor rechaza definitivamente el refresh token. */
+const REFRESH_REJECTED = new Set([400, 401, 403]);
+
+let refreshing: Promise<RefreshResult> | null = null;
 
 /**
  * Renueva la sesión con el refresh token. Si varias solicitudes fallan a la vez
- * por token expirado, comparten una sola renovación (single-flight).
+ * por token expirado, comparten una sola renovación (single-flight): el servidor rota el
+ * refresh token y trataría un segundo uso como robo, cerrando todas las sesiones.
  */
-function refreshSession(): Promise<boolean> {
-  refreshing ??= (async () => {
+function refreshSession(): Promise<RefreshResult> {
+  refreshing ??= (async (): Promise<RefreshResult> => {
     const { refreshToken, setTokens, signOut } = useSession.getState();
-    if (!refreshToken) return false;
+    // Todo dentro del try: el finally debe liberar `refreshing` en cualquier salida; si no, la promesa
+    // resuelta quedaría guardada y las renovaciones siguientes devolverían ese resultado viejo.
     try {
+      if (!refreshToken) {
+        await signOut(SESSION_EXPIRED);
+        return { status: 'rejected' };
+      }
       const res = await apiFetch('/auth/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
       });
+      if (REFRESH_REJECTED.has(res.status)) {
+        await signOut(SESSION_EXPIRED);
+        return { status: 'rejected' };
+      }
       if (!res.ok) {
-        if (res.status === 401) await signOut('Tu sesión expiró. Inicia sesión nuevamente.');
-        return false;
+        return {
+          status: 'unavailable',
+          error: new ApiError(
+            res.status,
+            'SESSION_REFRESH_UNAVAILABLE',
+            `El servidor no pudo renovar la sesión en este momento (${res.status}). Inténtalo de nuevo en unos segundos.`,
+          ),
+        };
       }
       const tokens = (await res.json()) as Tokens;
+      if (!tokens?.accessToken || !tokens?.refreshToken) throw new Error('Respuesta de renovación incompleta');
       await setTokens({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
-      return true;
-    } catch {
-      return false; // sin red: no cerramos sesión, solo falla esta solicitud
+      return { status: 'renewed' };
+    } catch (e) {
+      // Sin red o tiempo agotado (apiFetch ya lo explica), o una respuesta ilegible: no se cierra la sesión.
+      return {
+        status: 'unavailable',
+        error: isApiError(e) ? e : new ApiError(0, 'SESSION_REFRESH_UNAVAILABLE', 'No se pudo renovar la sesión. Inténtalo de nuevo.'),
+      };
     } finally {
       refreshing = null;
     }
@@ -135,8 +170,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}, retrie
     opts.form ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS,
   );
 
+  // Token de acceso vencido: se renueva una vez y se repite la solicitud una sola vez (retried evita bucles).
   if (res.status === 401 && !retried && !path.startsWith('/auth/login')) {
-    if (await refreshSession()) return request<T>(path, opts, true);
+    const refreshed = await refreshSession();
+    if (refreshed.status === 'renewed') return request<T>(path, opts, true);
+    if (refreshed.status === 'unavailable') throw refreshed.error; // la sesión se conserva
+    throw new ApiError(401, 'SESSION_EXPIRED', SESSION_EXPIRED); // rechazada: refreshSession ya cerró la sesión
   }
 
   if (res.status === 204) return undefined as T;
@@ -146,8 +185,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}, retrie
 
   if (!res.ok) {
     const body = (data ?? {}) as { code?: string; message?: string; details?: unknown };
+    // 401 aun con el token recién renovado: el servidor no acepta esta sesión; no se vuelve a renovar.
     if (res.status === 401 && !path.startsWith('/auth/login')) {
-      await useSession.getState().signOut('Tu sesión expiró. Inicia sesión nuevamente.');
+      await useSession.getState().signOut(SESSION_EXPIRED);
     }
     throw new ApiError(
       res.status,

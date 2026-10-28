@@ -71,7 +71,7 @@ Configuración previa (no es una prueba): regla de firewall de EcoSur activa (pu
 - [ ] Más → Reportes, con el periodo de hoy. **Esperado:** "Total vendido" incluye la venta de prueba; "Total cobrado" solo suma el pago válido (no el cancelado). Las cifras coinciden con el dashboard.
 - [ ] Toca **CSV** en Ventas y en Pagos. **Esperado:** se abre el menú para compartir o guardar con un archivo `.csv`.
 - [ ] **PC:** descarga el mismo CSV desde la web y ábrelo en Excel. **Esperado:** columnas separadas, acentos correctos y los mismos importes.
-- [ ] (Corrección del defecto 1) Edita el cliente de prueba y pon el teléfono `+52 55 0000 2601`. Exporta **Por cobrar → CSV** y ábrelo en Excel. **Esperado:** el teléfono se ve completo como texto (no `#¿NOMBRE?` ni un número). Vuelve a dejar el teléfono `5550002601`.
+- [ ] (Corrección del defecto 1) Edita el cliente de prueba y pon el teléfono `+52 55 0000 2601`. Exporta **Reportes → Saldos → CSV** (antes la pestaña se llamaba "Por cobrar") y ábrelo en Excel. **Esperado:** el teléfono se ve completo como texto (no `#¿NOMBRE?` ni un número). Vuelve a dejar el teléfono `5550002601`.
 
 ### 12. Búsqueda global
 - [ ] Busca `PRUEBA 2.6`. **Esperado:** aparecen el cliente, la cotización, la venta y los demás registros de prueba. Desde los resultados se abren el documento o su PDF.

@@ -42,7 +42,10 @@ export class StorageService {
     return SIGNATURES.find((s) => s.test(buffer)) ?? null;
   }
 
-  async saveImage(folder: 'logos' | 'service-photos' | 'catalog', buffer: Buffer) {
+  async saveImage(
+    folder: 'logos' | 'service-photos' | 'catalog' | 'expense-receipts',
+    buffer: Buffer,
+  ) {
     if (buffer.length > MAX_IMAGE_BYTES)
       throw badRequest('FILE_TOO_LARGE', 'La imagen excede 5 MB.');
     const kind = this.detectImage(buffer);

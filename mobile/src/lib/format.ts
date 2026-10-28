@@ -14,6 +14,9 @@ const moneyFmt = new Intl.NumberFormat('es-MX', {
 export const money = (value: string | number | null | undefined) =>
   moneyFmt.format(Number(value ?? 0));
 
+/** Importe que se resta ("− $1,200.00"); el espacio no separable evita que el signo quede en otra línea. */
+export const minusMoney = (value: string | number | null | undefined) => `−\u00a0${money(value)}`;
+
 export const qty = (value: string | number) => {
   const n = Number(value);
   return Number.isInteger(n) ? String(n) : n.toLocaleString('es-MX', { maximumFractionDigits: 3 });

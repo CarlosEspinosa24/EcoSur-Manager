@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { DocumentActions } from '@/components/domain/DocumentActions';
 import { HistoryList } from '@/components/domain/HistoryList';
 import { LinesSummary } from '@/components/domain/LinesSummary';
+import { SaleProfitCard } from '@/components/domain/SaleProfitCard';
 import {
   Badge,
   DetailHeader,
@@ -118,6 +119,8 @@ export default function SaleDetailScreen() {
           ))
         )}
       </Card>
+
+      <SaleProfitCard saleId={id} canAddExpense={active} />
 
       {active && (
         <>

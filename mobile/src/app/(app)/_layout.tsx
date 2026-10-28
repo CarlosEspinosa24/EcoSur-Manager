@@ -30,6 +30,10 @@ export default function AppLayout() {
       <Stack.Screen name="payments/index" options={{ title: 'Pagos' }} />
       <Stack.Screen name="payments/new" options={{ title: 'Registrar pago' }} />
       <Stack.Screen name="payments/[id]" options={{ title: 'Pago' }} />
+      <Stack.Screen name="expenses/index" options={{ title: 'Gastos' }} />
+      <Stack.Screen name="expenses/new" options={{ title: 'Registrar gasto' }} />
+      <Stack.Screen name="expenses/[id]/index" options={{ title: 'Gasto' }} />
+      <Stack.Screen name="expenses/[id]/edit" options={{ title: 'Corregir gasto' }} />
       <Stack.Screen name="service-orders/new" options={{ title: 'Nueva orden' }} />
       <Stack.Screen name="service-orders/[id]/index" options={{ title: 'Orden de servicio' }} />
       <Stack.Screen name="service-orders/[id]/edit" options={{ title: 'Editar orden' }} />
@@ -42,6 +46,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings/business" options={{ title: 'Datos del negocio' }} />
       <Stack.Screen name="settings/taxes" options={{ title: 'Impuestos' }} />
       <Stack.Screen name="settings/payment-methods" options={{ title: 'Métodos de pago' }} />
+      <Stack.Screen name="settings/expense-categories" options={{ title: 'Categorías de gastos' }} />
       <Stack.Screen name="settings/account" options={{ title: 'Mi cuenta' }} />
     </Stack>
   );

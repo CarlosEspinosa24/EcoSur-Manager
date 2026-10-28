@@ -154,8 +154,19 @@ export const motion = { fast: 120, base: 200, slow: 280, pressedScale: 0.98 };
 /** Altura mínima táctil recomendada (48 dp en Android). */
 export const TOUCH = 48;
 
-/** Diseño adaptable: ancho máximo del contenido en tablet/escritorio. */
-export const layout = { contentMaxWidth: 760, wideBreakpoint: 768, gutter: 16, gutterWide: 24 };
+/**
+ * Diseño adaptable: ancho máximo del contenido en tablet/escritorio. Desde `sidebarBreakpoint` la
+ * navegación pasa a una barra lateral y el Inicio usa dos columnas (`wideContentMaxWidth`).
+ */
+export const layout = {
+  contentMaxWidth: 760,
+  wideBreakpoint: 768,
+  gutter: 16,
+  gutterWide: 24,
+  sidebarBreakpoint: 1024,
+  sidebarWidth: 232,
+  wideContentMaxWidth: 1160,
+};
 
 // ---------------------------------------------------------------------------
 // 3. Componentes

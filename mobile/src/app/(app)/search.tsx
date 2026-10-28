@@ -15,6 +15,7 @@ interface Results {
   payments: { id: string; folio: string; amount: string; methodName: string; paidAt: string; customer: { name: string } }[];
   serviceOrders: { id: string; folio: string; type: string; status: string; customer: { name: string } }[];
   warranties: { id: string; folio: string; type: string; itemDescription: string; endDate: string | null; customer: { name: string } }[];
+  expenses: { id: string; folio: string; description: string; amount: string; expenseDate: string; category: { name: string } }[];
 }
 
 export default function SearchScreen() {
@@ -51,6 +52,7 @@ export default function SearchScreen() {
           {section('Pagos', r.payments.map((x) => ({ key: x.id, title: `${x.folio} · ${x.customer.name}`, subtitle: `${x.methodName} · ${date(x.paidAt)}`, right: money(x.amount), href: `/payments/${x.id}` })))}
           {section('Órdenes de servicio', r.serviceOrders.map((x) => ({ key: x.id, title: `${x.folio} · ${x.customer.name}`, subtitle: `${SERVICE_TYPE[x.type]} · ${SERVICE_STATUS[x.status].label}`, href: `/service-orders/${x.id}` })))}
           {section('Garantías', r.warranties.map((x) => ({ key: x.id, title: x.itemDescription, subtitle: `${x.folio} · ${x.customer.name} · ${WARRANTY_TYPE[x.type]} · vence ${dateOnly(x.endDate)}`, href: `/warranties/${x.id}` })))}
+          {section('Gastos', r.expenses.map((x) => ({ key: x.id, title: x.description, subtitle: `${x.folio} · ${x.category.name} · ${dateOnly(x.expenseDate)}`, right: money(x.amount), href: `/expenses/${x.id}` })))}
         </>
       )}
     </Screen>

@@ -15,12 +15,14 @@ const FOLIO_LABEL: Record<string, string> = {
   PAYMENT: 'Pagos',
   SERVICE_ORDER: 'Órdenes de servicio',
   WARRANTY: 'Garantías',
+  EXPENSE: 'Gastos',
 };
 
 const LINKS: { title: string; subtitle: string; href: Href; icon: IconName }[] = [
   { title: 'Datos del negocio', subtitle: 'Nombre, logotipo, contacto y condiciones de los documentos', href: '/settings/business', icon: 'storefront-outline' },
   { title: 'Impuestos', subtitle: 'Tasas aplicables y predeterminada', href: '/settings/taxes', icon: 'receipt-outline' },
   { title: 'Métodos de pago', subtitle: 'Efectivo, transferencia, tarjeta…', href: '/settings/payment-methods', icon: 'card-outline' },
+  { title: 'Categorías de gastos', subtitle: 'Gasolina, material, sueldos, compras de mercancía…', href: '/settings/expense-categories', icon: 'wallet-outline' },
   { title: 'Catálogo', subtitle: 'Productos, servicios y precios', href: '/catalog', icon: 'pricetags-outline' },
   { title: 'Mi cuenta', subtitle: 'Cambiar contraseña', href: '/settings/account', icon: 'person-circle-outline' },
 ];

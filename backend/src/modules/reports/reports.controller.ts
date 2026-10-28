@@ -1,13 +1,15 @@
-import { Controller, Get, Query, Res } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
   CsvQueryDto,
   PeriodQueryDto,
+  ProfitQueryDto,
   ReportQueryDto,
   SearchQueryDto,
   TopItemsQueryDto,
 } from './reports.dto.js';
+import { FinanceService } from './finance.service.js';
 import { ReportsService, toCsv } from './reports.service.js';
 import { SearchService } from './search.service.js';
 
@@ -18,6 +20,7 @@ export class ReportsController {
   constructor(
     private readonly reports: ReportsService,
     private readonly searchService: SearchService,
+    private readonly finance: FinanceService,
   ) {}
 
   @Get('dashboard')
@@ -108,6 +111,71 @@ export class ReportsController {
   @ApiOperation({ summary: 'Órdenes completadas en el periodo y pendientes' })
   serviceOrders(@Query() q: PeriodQueryDto) {
     return this.reports.serviceOrders(q.from, q.to);
+  }
+
+  @Get('reports/expenses')
+  @ApiOperation({
+    summary: 'Gastos por periodo, categoría y método (CSV: un renglón por gasto)',
+  })
+  async expenses(@Query() q: ReportQueryDto, @Res({ passthrough: true }) res: Response) {
+    if (q.format !== 'csv') return this.finance.expenses(q.from, q.to, q.groupBy);
+    const r = await this.finance.expenseRows(q.from, q.to);
+    return this.csv(res, `gastos_${r.period.from}_${r.period.to}`, r.rows, [
+      { key: 'date', label: 'Fecha' },
+      { key: 'folio', label: 'Folio' },
+      { key: 'category', label: 'Categoría' },
+      { key: 'description', label: 'Descripción' },
+      { key: 'supplier', label: 'Proveedor' },
+      { key: 'method', label: 'Método' },
+      { key: 'reference', label: 'Referencia' },
+      { key: 'amount', label: 'Importe' },
+      { key: 'sale', label: 'Venta' },
+      { key: 'serviceOrder', label: 'Orden de servicio' },
+    ]);
+  }
+
+  @Get('reports/profit')
+  @ApiOperation({
+    summary:
+      'Utilidad del periodo: ventas sin impuestos − costo de lo vendido − gastos de operación',
+  })
+  async profit(@Query() q: ProfitQueryDto, @Res({ passthrough: true }) res: Response) {
+    const r = await this.finance.profit(q.from, q.to);
+    if (q.format !== 'csv') return r;
+    const rows = [
+      { concept: 'Ventas sin impuestos', amount: r.sales.revenue },
+      { concept: 'Costo de lo vendido', amount: `-${r.costOfSales.total}` },
+      { concept: 'Utilidad bruta', amount: r.grossProfit },
+      ...r.expenses.byCategory.map((c) => ({ concept: `Gasto: ${c.name}`, amount: `-${c.total}` })),
+      { concept: 'Gastos de operación', amount: `-${r.expenses.operating}` },
+      { concept: 'Utilidad neta', amount: r.netProfit },
+      { concept: '(Informativo) Compras de mercancía', amount: r.expenses.merchandisePurchases },
+      { concept: '(Informativo) Impuestos cobrados en ventas', amount: r.sales.tax },
+    ].map((row) => ({ ...row, amount: row.amount.replace(/^--/, '') }));
+    return this.csv(res, `utilidad_${r.period.from}_${r.period.to}`, rows, [
+      { key: 'concept', label: 'Concepto' },
+      { key: 'amount', label: 'Importe' },
+    ]);
+  }
+
+  @Get('reports/cash-flow')
+  @ApiOperation({ summary: 'Flujo de efectivo: pagos recibidos (entradas) y gastos (salidas)' })
+  async cashFlow(@Query() q: ReportQueryDto, @Res({ passthrough: true }) res: Response) {
+    const r = await this.finance.cashFlow(q.from, q.to, q.groupBy);
+    if (q.format !== 'csv') return r;
+    return this.csv(res, `flujo_efectivo_${r.period.from}_${r.period.to}`, r.items, [
+      { key: 'period', label: 'Periodo' },
+      { key: 'inflow', label: 'Entradas' },
+      { key: 'outflow', label: 'Salidas' },
+      { key: 'net', label: 'Neto' },
+      { key: 'cumulative', label: 'Acumulado' },
+    ]);
+  }
+
+  @Get('sales/:id/profit')
+  @ApiOperation({ summary: 'Utilidad de una venta (costo de conceptos y gastos ligados)' })
+  saleProfit(@Param('id', ParseUUIDPipe) id: string) {
+    return this.finance.saleProfit(id);
   }
 
   private csv(

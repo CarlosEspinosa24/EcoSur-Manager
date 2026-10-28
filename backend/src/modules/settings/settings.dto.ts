@@ -138,7 +138,14 @@ export class UpdatePaymentMethodDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
-export const FOLIO_TYPES = ['QUOTE', 'SALE', 'PAYMENT', 'SERVICE_ORDER', 'WARRANTY'] as const;
+export const FOLIO_TYPES = [
+  'QUOTE',
+  'SALE',
+  'PAYMENT',
+  'SERVICE_ORDER',
+  'WARRANTY',
+  'EXPENSE',
+] as const;
 
 export class UpdateFolioFormatDto {
   @ApiProperty({ enum: FOLIO_TYPES })

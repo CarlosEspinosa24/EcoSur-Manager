@@ -16,6 +16,24 @@ export class SearchService {
     const text = { contains: q, mode: 'insensitive' as const };
     const digits = normalizePhone(q);
 
+    // Gastos: consulta aparte (Prisma la ejecuta al esperarla, al final).
+    const expensesQuery = this.prisma.expense.findMany({
+      where: {
+        OR: [{ folio: text }, { description: text }, { supplier: text }, { reference: text }],
+      },
+      take: TAKE,
+      orderBy: { expenseDate: 'desc' },
+      select: {
+        id: true,
+        folio: true,
+        status: true,
+        amount: true,
+        description: true,
+        expenseDate: true,
+        category: { select: { name: true } },
+      },
+    });
+
     const [customers, quotes, sales, payments, serviceOrders, warranties] = await Promise.all([
       this.prisma.customer.findMany({
         where: {
@@ -117,6 +135,7 @@ export class SearchService {
       payments: withPdf(payments, 'payments'),
       serviceOrders: withPdf(serviceOrders, 'service-orders'),
       warranties: withPdf(warranties, 'warranties'),
+      expenses: await expensesQuery,
     };
   }
 }

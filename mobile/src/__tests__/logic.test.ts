@@ -1,13 +1,19 @@
 import { customerSchema } from '@/components/domain/CustomerForm';
 import { DraftLine, lineToPayload } from '@/components/domain/LineItemsEditor';
 import { ApiError, buildQuery, errorMessage } from '@/lib/api';
-import { dateOnly, money, qty } from '@/lib/format';
+import { dateOnly, minusMoney, money, qty } from '@/lib/format';
 import { moneyText, nullIfEmpty, optionalEmail, qtyText } from '@/lib/forms';
 
 describe('formatos', () => {
   it('formatea importes en pesos sin recalcular', () => {
     expect(money('1500.5')).toMatch(/\$1,500\.50/);
     expect(money(null)).toMatch(/\$0\.00/);
+  });
+
+  it('une el signo menos al importe con un espacio no separable', () => {
+    const nbsp = String.fromCharCode(0xa0);
+    expect(minusMoney('1200')).toBe(`−${nbsp}${money('1200')}`);
+    expect(minusMoney('1200')).not.toContain(' ');
   });
 
   it('no recorre el día de las fechas sin hora', () => {

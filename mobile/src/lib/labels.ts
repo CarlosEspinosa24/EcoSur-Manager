@@ -79,3 +79,8 @@ export const SERVICE_TYPE_ICON = {
   INSPECTION: 'search-outline',
   OTHER: 'ellipsis-horizontal-circle-outline',
 } as const;
+
+export const EXPENSE_STATUS: LabelMap = {
+  VALID: { label: 'Válido', tone: 'success' },
+  CANCELLED: { label: 'Cancelado', tone: 'danger' },
+};

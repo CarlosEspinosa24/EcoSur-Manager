@@ -37,6 +37,15 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
   - Falta el recorrido manual de [PRUEBAS_2.6.md](PRUEBAS_2.6.md), empezando por la prueba 1 (reabrir la app y cerrar sesión).
 - 2.7 ⏳ APK final: recompilar, instalar y validar en el teléfono (último paso del proyecto).
 
+## Etapa 3: gastos, utilidad y flujo de efectivo (2026-10-28, rama `feat/gastos-utilidad`)
+
+- **Backend**: módulo de gastos (registrar, corregir, cancelar, foto del ticket, categorías configurables con "compra de mercancía"), costo unitario copiado al vender, reportes de **utilidad**, **flujo de efectivo** y **gastos** (con CSV), utilidad por venta, gastos en el dashboard y en la búsqueda. Migración `20261028090000_expenses`.
+- **App**: Más → Gastos (lista con filtros y total), registrar/corregir/cancelar, foto del comprobante, acceso rápido **Gasto** en el Inicio, gastos y flujo neto en el resumen, pestaña **Utilidad** en Reportes, tarjeta "Utilidad (interna)" en cada venta, gastos en las órdenes de servicio, Configuración → Categorías de gastos.
+- Verificado: tipos y lint (backend y app), 32/32 unitarias del backend, 62/62 de la app, compilación web. **Pendiente**: ejecutar las pruebas de integración nuevas (`expenses.e2e-spec.ts`, 17 casos) — Docker Desktop no arrancó el 2026-10-28 (error de Windows con sus archivos de socket; se resuelve reiniciando la PC).
+- **Para usarlo en la base real** (cuando se una a `main`): 1) `npm run backup`; 2) `npm --prefix backend run prisma:deploy`; 3) `npm run local:build`; 4) `npm run local`. El lanzador avisa de la migración pendiente y no arranca hasta aplicarla.
+- Pruebas manuales: ver [PRUEBAS_GASTOS.md](PRUEBAS_GASTOS.md).
+- **Escritorio**: desde 1024 px de ancho la navegación es una barra lateral y el Inicio usa dos columnas (dinero a la izquierda, pendientes a la derecha). Revisado con capturas en 1366, 768 y 375 px.
+
 ## Etapas
 
 | # | Etapa | Estado | Verificación |
@@ -74,7 +83,7 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 ### Pendientes / no incluidas en el MVP
 - Prueba en dispositivo físico (manual).
 - Despliegue a producción y APK firmado de producción.
-- Control de inventario (opcional en requisitos; no implementado).
+- Control de inventario (opcional en requisitos; no implementado). Los gastos ya distinguen las compras de mercancía.
 - Recuperación de contraseña por correo (requiere servicio de correo).
 - Pruebas automatizadas de interfaz móvil (solo lógica).
 - Tema oscuro.

@@ -333,3 +333,18 @@ export interface AuditEntry {
   createdAt: string;
   user: { name: string } | null;
 }
+
+export interface AssistantAnswer {
+  intent: string | null;
+  title: string;
+  period: { from: string; to: string; label: string } | null;
+  summary: string;
+  facts: { label: string; value: string }[];
+  items: {
+    title: string;
+    subtitle?: string;
+    value?: string;
+    link?: { kind: 'sale' | 'customer' | 'serviceOrder' | 'warranty' | 'quote'; id: string };
+  }[];
+  note?: string;
+}

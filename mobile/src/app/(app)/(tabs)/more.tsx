@@ -20,6 +20,7 @@ const SECTIONS: { title: string; items: { label: string; hint: string; icon: Ico
   {
     title: 'Análisis',
     items: [
+      { label: 'Asistente', hint: 'Pregunta cuánto vendiste, quién te debe y más', icon: 'chatbubbles-outline', href: '/assistant' },
       { label: 'Reportes', hint: 'Ventas, utilidad, flujo de efectivo y más', icon: 'bar-chart-outline', href: '/reports' },
       { label: 'Búsqueda global', hint: 'Cualquier registro o documento', icon: 'search-outline', href: '/search' },
     ],

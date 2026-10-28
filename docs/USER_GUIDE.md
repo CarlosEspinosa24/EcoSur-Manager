@@ -73,6 +73,15 @@ Barra inferior: **Inicio** (resumen) · **Clientes** · **Cotizaciones** · **Se
 - **Más**: productos más vendidos, cotizaciones por estado y conversión, órdenes completadas y pendientes.
 - **CSV** exporta el reporte para abrirlo en Excel o Google Sheets.
 
+## Asistente
+
+**Más → Asistente**: pregunta con tus palabras o toca una de las preguntas rápidas.
+
+- Entiende preguntas sobre **ventas**, **cobros**, **quién te debe**, **gastos**, **utilidad** ("¿cuánto gané?"), **flujo de efectivo**, **lo más vendido**, **cotizaciones**, **órdenes de servicio pendientes** y **garantías por vencer**, además de un **resumen** ("¿cómo vamos?").
+- Puedes indicar el periodo: *hoy*, *ayer*, *esta semana*, *la semana pasada*, *el mes pasado*, *en marzo*, *en febrero 2025*, *este año*. Si no lo dices, usa el mes actual.
+- Las cifras son las mismas de Inicio y Reportes. Toca un renglón (una venta, un cliente, una orden…) para abrirlo.
+- No usa inteligencia artificial ni internet y solo consulta: nunca cambia tus datos. Si no entiende la pregunta, te lo dice y te sugiere ejemplos.
+
 ## Búsqueda global
 
 **Más → Búsqueda global**: escribe un nombre, folio (COT-, VTA-, PAG-, OS-, GAR-, GTO-), referencia de pago, número de serie o la descripción o proveedor de un gasto.

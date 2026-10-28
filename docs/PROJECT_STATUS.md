@@ -37,12 +37,20 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
   - Falta el recorrido manual de [PRUEBAS_2.6.md](PRUEBAS_2.6.md), empezando por la prueba 1 (reabrir la app y cerrar sesión).
 - 2.7 ⏳ APK final: recompilar, instalar y validar en el teléfono (último paso del proyecto).
 
+## Etapa 4: asistente de preguntas rápidas (2026-10-28, rama `feat/asistente`)
+
+- **Sin IA y sin costo**: el servidor reconoce la pregunta por palabras clave y el periodo ("hoy", "ayer", "esta semana", "el mes pasado", "en marzo", "este año"…) y responde con los mismos cálculos de Inicio y Reportes. No usa internet, modelos de lenguaje ni recursos extra de la PC. **Solo consulta**: nunca crea, cambia ni borra datos.
+- **Backend**: `GET /assistant/answer?q=` (módulo `assistant`). Entiende ventas, cobros, saldos por cobrar, gastos, utilidad, flujo de efectivo, lo más vendido, cotizaciones, órdenes de servicio, garantías por vencer y un resumen. Las listas muestran hasta 10 renglones con enlace al registro.
+- **App**: Más → **Asistente**: campo para escribir la pregunta, preguntas rápidas para tocar y respuestas con cifras y enlaces. La conversación no se guarda.
+- Verificado: 36 pruebas unitarias del reconocimiento de preguntas y periodos, 7 de integración (`assistant.e2e-spec.ts`, cifras iguales a los reportes), revisión visual en 375 y 1366 px contra `ecosur_test`.
+- **Para usarlo** (cuando se una a `main`): `npm run local:build` y `npm run local`. No hay migración.
+
 ## Etapa 3: gastos, utilidad y flujo de efectivo (2026-10-28, rama `feat/gastos-utilidad`)
 
 - **Backend**: módulo de gastos (registrar, corregir, cancelar, foto del ticket, categorías configurables con "compra de mercancía"), costo unitario copiado al vender, reportes de **utilidad**, **flujo de efectivo** y **gastos** (con CSV), utilidad por venta, gastos en el dashboard y en la búsqueda. Migración `20261028090000_expenses`.
 - **App**: Más → Gastos (lista con filtros y total), registrar/corregir/cancelar, foto del comprobante, acceso rápido **Gasto** en el Inicio, gastos y flujo neto en el resumen, pestaña **Utilidad** en Reportes, tarjeta "Utilidad (interna)" en cada venta, gastos en las órdenes de servicio, Configuración → Categorías de gastos.
-- Verificado: tipos y lint (backend y app), 32/32 unitarias del backend, 62/62 de la app, compilación web. **Pendiente**: ejecutar las pruebas de integración nuevas (`expenses.e2e-spec.ts`, 17 casos) — Docker Desktop no arrancó el 2026-10-28 (error de Windows con sus archivos de socket; se resuelve reiniciando la PC).
-- **Para usarlo en la base real** (cuando se una a `main`): 1) `npm run backup`; 2) `npm --prefix backend run prisma:deploy`; 3) `npm run local:build`; 4) `npm run local`. El lanzador avisa de la migración pendiente y no arranca hasta aplicarla.
+- Verificado: tipos y lint (backend y app), 32/32 unitarias del backend, 63/63 de la app, compilación web, **97/97 pruebas de integración** (incluidos los 17 casos de `expenses.e2e-spec.ts`) y `prisma migrate diff` sin diferencias contra `ecosur_test`.
+- **Activado el 2026-10-28**: unido a `main` (PR #2), respaldo previo, migración aplicada a la base real y `npm run local:build`.
 - Pruebas manuales: ver [PRUEBAS_GASTOS.md](PRUEBAS_GASTOS.md).
 - **Escritorio**: desde 1024 px de ancho la navegación es una barra lateral y el Inicio usa dos columnas (dinero a la izquierda, pendientes a la derecha). Revisado con capturas en 1366, 768 y 375 px.
 
@@ -87,7 +95,7 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - Recuperación de contraseña por correo (requiere servicio de correo).
 - Pruebas automatizadas de interfaz móvil (solo lógica).
 - Tema oscuro.
-- Módulos futuros: catálogo público, asistente, modo sin conexión, Google Play.
+- Módulos futuros: catálogo público, asistente con IA (el asistente actual funciona por palabras clave), modo sin conexión, Google Play.
 
 ## Errores y limitaciones conocidas
 - La app requiere conexión: sin internet muestra error y no guarda localmente (por diseño, para no perder consistencia).

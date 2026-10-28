@@ -42,6 +42,7 @@ export default function AppLayout() {
       <Stack.Screen name="warranties/[id]" options={{ title: 'Garantía' }} />
       <Stack.Screen name="reports" options={{ title: 'Reportes' }} />
       <Stack.Screen name="search" options={{ title: 'Buscar' }} />
+      <Stack.Screen name="assistant" options={{ title: 'Asistente' }} />
       <Stack.Screen name="settings/index" options={{ title: 'Configuración' }} />
       <Stack.Screen name="settings/business" options={{ title: 'Datos del negocio' }} />
       <Stack.Screen name="settings/taxes" options={{ title: 'Impuestos' }} />

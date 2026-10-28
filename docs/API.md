@@ -143,3 +143,8 @@ Códigos HTTP: `200/201` éxito · `204` sin contenido · `400` validación · `
 | GET | `/reports/cash-flow?from=&to=&groupBy=&format=` | Entradas (pagos) y salidas (gastos) por periodo, acumulado y por método |
 | GET | `/reports/expenses?from=&to=&groupBy=&format=` | Gastos por periodo, categoría y método. CSV: un renglón por gasto |
 | GET | `/search?q=` | Búsqueda global (incluye `pdfPath` de cada documento; también gastos por folio, descripción, proveedor o referencia) |
+
+### Asistente
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/assistant/answer?q=` | Responde una pregunta en español (2 a 200 caracteres) sobre ventas, cobros, saldos, gastos, utilidad, flujo, lo más vendido, cotizaciones, órdenes o garantías. Sin IA: reconoce palabras clave y el periodo. Devuelve `intent` (`null` si no entendió), `title`, `period` (`{ from, to, label }` o `null`), `summary`, `facts` (`{ label, value }` ya formateados), `items` (hasta 10, con `link: { kind, id }` opcional; `kind` ∈ `sale`, `customer`, `serviceOrder`, `warranty`, `quote`) y `note` opcional. Solo lectura |

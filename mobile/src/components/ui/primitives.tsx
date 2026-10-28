@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
+  type ScrollViewInstance,
   StyleProp,
   StyleSheet,
   Text as RNText,
@@ -100,9 +101,11 @@ interface ScreenProps {
   edges?: ('top' | 'bottom')[];
   /** Ancho máximo propio (p. ej. el Inicio en dos columnas en escritorio). */
   maxWidth?: number;
+  /** Para desplazar la pantalla desde código (p. ej. volver arriba al mostrar una respuesta). */
+  scrollRef?: Ref<ScrollViewInstance>;
 }
 
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [], maxWidth: ownMaxWidth }: ScreenProps) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [], maxWidth: ownMaxWidth, scrollRef }: ScreenProps) {
   const layoutValues = useContentLayout();
   const { gutter } = layoutValues;
   const maxWidth = ownMaxWidth ?? layoutValues.maxWidth;
@@ -111,6 +114,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
     <SafeAreaView style={styles.screen} edges={edges}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[content, styles.scrollBottom]}
           keyboardShouldPersistTaps="handled"
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.brand]} tintColor={colors.brand} /> : undefined}

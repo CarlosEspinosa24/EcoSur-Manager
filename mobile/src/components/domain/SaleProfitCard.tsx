@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Button, Card, Divider, KeyValue, ListItem, SectionTitle, Text } from '@/components/ui';
 import { api } from '@/lib/api';
-import { dateOnly, money } from '@/lib/format';
+import { dateOnly, minusMoney, money } from '@/lib/format';
 import type { SaleProfit } from '@/lib/types';
 import { colors } from '@/theme';
 
@@ -38,8 +38,8 @@ function ProfitBody({ p }: { p: SaleProfit }) {
   return (
     <>
       <KeyValue label="Venta sin impuestos" value={money(p.revenue)} />
-      <KeyValue label="Costo de los conceptos" value={`− ${money(p.cost)}`} />
-      <KeyValue label="Gastos ligados" value={`− ${money(p.expenses.operating)}`} />
+      <KeyValue label="Costo de los conceptos" value={minusMoney(p.cost)} />
+      <KeyValue label="Gastos ligados" value={minusMoney(p.expenses.operating)} />
       <Divider />
       <KeyValue
         label="Utilidad"

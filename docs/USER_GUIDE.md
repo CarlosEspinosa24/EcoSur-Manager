@@ -69,7 +69,7 @@ Barra inferior: **Inicio** (resumen) · **Clientes** · **Cotizaciones** · **Se
 - **Ventas e ingresos**: elige fechas y agrupa por día o mes. Compara lo vendido con lo cobrado.
 - **Utilidad**: ventas sin impuestos − costo de lo vendido − gastos de operación, con el margen. Avisa si vendiste productos sin costo registrado (captúralo en el catálogo para que la utilidad sea real). También muestra el **flujo de efectivo** (dinero que entró − dinero que salió, por método de pago) y los **gastos por categoría**.
 - **Utilidad de una venta**: en el detalle de cada venta, la tarjeta "Utilidad (interna)" resta el costo de los conceptos y los gastos ligados. No aparece en los PDF del cliente.
-- **Por cobrar**: saldos por cliente.
+- **Saldos**: saldos por cobrar por cliente.
 - **Más**: productos más vendidos, cotizaciones por estado y conversión, órdenes completadas y pendientes.
 - **CSV** exporta el reporte para abrirlo en Excel o Google Sheets.
 

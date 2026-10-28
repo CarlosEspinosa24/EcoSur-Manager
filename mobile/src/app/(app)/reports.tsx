@@ -21,7 +21,7 @@ import {
 import { showError } from '@/components/ui/dialogs';
 import { api, buildQuery, errorMessage } from '@/lib/api';
 import { shareCsv } from '@/lib/documents';
-import { dateOnly, money, monthStart, qty, todayString } from '@/lib/format';
+import { dateOnly, minusMoney, money, monthStart, qty, todayString } from '@/lib/format';
 import { QUOTE_STATUS, SERVICE_STATUS, SERVICE_TYPE } from '@/lib/labels';
 import { colors, radius, spacing } from '@/theme';
 
@@ -88,7 +88,7 @@ export default function ReportsScreen() {
         options={[
           { value: 'sales', label: 'Ventas' },
           { value: 'profit', label: 'Utilidad' },
-          { value: 'receivables', label: 'Por cobrar' },
+          { value: 'receivables', label: 'Saldos' },
           { value: 'other', label: 'Más' },
         ]}
       />
@@ -149,11 +149,11 @@ export default function ReportsScreen() {
             {(d) => (
               <Card>
                 <KeyValue label={`Ventas sin impuestos (${d.sales.count})`} value={money(d.sales.revenue)} />
-                <KeyValue label="Costo de lo vendido" value={`− ${money(d.costOfSales.total)}`} />
+                <KeyValue label="Costo de lo vendido" value={minusMoney(d.costOfSales.total)} />
                 <KeyValue label={`Utilidad bruta${pct(d.grossMargin)}`} value={money(d.grossProfit)} strong />
                 <Divider />
-                {d.expenses.byCategory.map((c) => <KeyValue key={c.categoryId} label={c.name} value={`− ${money(c.total)}`} />)}
-                <KeyValue label="Gastos de operación" value={`− ${money(d.expenses.operating)}`} strong />
+                {d.expenses.byCategory.map((c) => <AmountRow key={c.categoryId} label={c.name} value={minusMoney(c.total)} />)}
+                <KeyValue label="Gastos de operación" value={minusMoney(d.expenses.operating)} strong />
                 <Divider />
                 <KeyValue
                   label={`Utilidad neta${pct(d.netMargin)}`}
@@ -181,7 +181,7 @@ export default function ReportsScreen() {
             {(d) => (
               <Card>
                 <KeyValue label="Entradas (pagos recibidos)" value={money(d.totals.inflow)} />
-                <KeyValue label="Salidas (gastos y compras)" value={`− ${money(d.totals.outflow)}`} />
+                <KeyValue label="Salidas (gastos y compras)" value={minusMoney(d.totals.outflow)} />
                 <KeyValue
                   label="Flujo neto"
                   value={<Text variant="money" style={{ color: Number(d.totals.net) < 0 ? colors.danger : colors.brand }}>{money(d.totals.net)}</Text>}
@@ -189,7 +189,12 @@ export default function ReportsScreen() {
                 />
                 {d.byMethod.length > 0 && <Divider />}
                 {d.byMethod.map((m) => (
-                  <KeyValue key={m.method} label={m.method} value={`+${money(m.inflow)} / −${money(m.outflow)}`} />
+                  <View key={m.method} style={{ gap: 2 }}>
+                    <KeyValue label={m.method} value={money(m.net)} />
+                    <Text variant="small">
+                      Entró {money(m.inflow)} · salió {money(m.outflow)}
+                    </Text>
+                  </View>
                 ))}
                 <Divider />
                 <FlowBars rows={d.items} groupBy={groupBy} />
@@ -346,5 +351,17 @@ function FlowBars({ rows, groupBy }: { rows: CashFlowReport['items']; groupBy: '
       ))}
       <Text variant="small">Verde: entradas · Ámbar: salidas</Text>
     </View>
+  );
+}
+
+/** Fila concepto/importe para nombres largos: el nombre se parte en líneas, el importe nunca. */
+function AmountRow({ label, value }: { label: string; value: string }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: spacing.xs }}>
+      <Text variant="muted" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Text style={{ flexShrink: 0 }}>{value}</Text>
+    </Row>
   );
 }

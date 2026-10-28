@@ -44,6 +44,7 @@ Nuevo sistema de diseño ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): tokens en tres 
 - Verificado: tipos y lint (backend y app), 32/32 unitarias del backend, 62/62 de la app, compilación web. **Pendiente**: ejecutar las pruebas de integración nuevas (`expenses.e2e-spec.ts`, 17 casos) — Docker Desktop no arrancó el 2026-10-28 (error de Windows con sus archivos de socket; se resuelve reiniciando la PC).
 - **Para usarlo en la base real** (cuando se una a `main`): 1) `npm run backup`; 2) `npm --prefix backend run prisma:deploy`; 3) `npm run local:build`; 4) `npm run local`. El lanzador avisa de la migración pendiente y no arranca hasta aplicarla.
 - Pruebas manuales: ver [PRUEBAS_GASTOS.md](PRUEBAS_GASTOS.md).
+- **Escritorio**: desde 1024 px de ancho la navegación es una barra lateral y el Inicio usa dos columnas (dinero a la izquierda, pendientes a la derecha). Revisado con capturas en 1366, 768 y 375 px.
 
 ## Etapas
 

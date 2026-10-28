@@ -98,10 +98,14 @@ interface ScreenProps {
   padded?: boolean;
   /** Si la pantalla tiene encabezado nativo, no se agrega margen superior. */
   edges?: ('top' | 'bottom')[];
+  /** Ancho máximo propio (p. ej. el Inicio en dos columnas en escritorio). */
+  maxWidth?: number;
 }
 
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [] }: ScreenProps) {
-  const { gutter, maxWidth } = useContentLayout();
+export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, edges = [], maxWidth: ownMaxWidth }: ScreenProps) {
+  const layoutValues = useContentLayout();
+  const { gutter } = layoutValues;
+  const maxWidth = ownMaxWidth ?? layoutValues.maxWidth;
   const content: ViewStyle = { width: '100%', maxWidth, alignSelf: 'center', gap: spacing.md, ...(padded ? { padding: gutter } : null) };
   return (
     <SafeAreaView style={styles.screen} edges={edges}>

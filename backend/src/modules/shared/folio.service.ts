@@ -9,6 +9,7 @@ export const DEFAULT_FOLIO_PREFIXES: Record<FolioType, string> = {
   PAYMENT: 'PAG',
   SERVICE_ORDER: 'OS',
   WARRANTY: 'GAR',
+  EXPENSE: 'GTO',
 };
 
 /**

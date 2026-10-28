@@ -8,7 +8,7 @@ import { dec } from '../../common/money/money.js';
 import { paymentStatusFor } from '../../common/pricing/pricing.js';
 import { AuditService } from '../shared/audit.service.js';
 import { FolioService } from '../shared/folio.service.js';
-import { buildLines, copyStoredLines } from '../shared/line-items.js';
+import { BuiltLine, buildLines, copyStoredLines } from '../shared/line-items.js';
 import { customerSnapshot } from '../shared/snapshots.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { CreateDirectSaleDto, ListSalesQueryDto } from './sales.dto.js';
@@ -131,7 +131,7 @@ export class SalesService {
               ...customerSnapshot(quote.customer),
             },
             businessSnapshot: { ...(await this.settings.snapshot(tx)) },
-            items: { create: copyStoredLines(quote.items) },
+            items: { create: await withUnitCosts(tx, copyStoredLines(quote.items)) },
           },
         });
         await this.audit.log(
@@ -203,7 +203,7 @@ export class SalesService {
             paymentStatus: paymentStatusFor(totals.total, 0),
             customerSnapshot: { ...customerSnapshot(customer) },
             businessSnapshot: { ...(await this.settings.snapshot(tx)) },
-            items: { create: lines },
+            items: { create: await withUnitCosts(tx, lines) },
           },
         });
         await this.audit.log(
@@ -257,6 +257,26 @@ export class SalesService {
 }
 
 /** Bloquea la fila de la venta hasta que termine la transacción (evita carreras en pagos). */
+/**
+ * Copia a cada concepto el costo interno actual del catálogo (privado), para calcular la utilidad
+ * de la venta aunque el costo cambie después. Los conceptos personalizados quedan sin costo.
+ */
+async function withUnitCosts(tx: PrismaTx, lines: BuiltLine[]) {
+  const ids = [...new Set(lines.map((l) => l.catalogItemId).filter(Boolean))] as string[];
+  const costs = new Map(
+    (
+      await tx.catalogItem.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, cost: true },
+      })
+    ).map((c) => [c.id, c.cost]),
+  );
+  return lines.map((l) => ({
+    ...l,
+    unitCost: l.catalogItemId ? (costs.get(l.catalogItemId)?.toFixed(2) ?? null) : null,
+  }));
+}
+
 export async function lockSale(tx: PrismaTx, saleId: string) {
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM sales WHERE id = ${saleId}::uuid FOR UPDATE`;

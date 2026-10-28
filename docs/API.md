@@ -90,6 +90,19 @@ Códigos HTTP: `200/201` éxito · `204` sin contenido · `400` validación · `
 | POST | `/payments` | `{ saleId, clientRequestId, amount, paymentMethodId, paidAt?, reference?, notes? }`. `422 PAYMENT_EXCEEDS_BALANCE` si excede el saldo |
 | GET | `/payments/:id` · `/payments/:id/pdf` | Detalle · comprobante |
 | POST | `/payments/:id/cancel` | `{ reason }` (recalcula el saldo) |
+| GET | `/sales/:id/profit` | Utilidad de la venta: importe sin impuestos − costo de los conceptos − gastos ligados (a la venta o a sus órdenes) |
+
+### Gastos
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/expenses?status=&categoryId=&paymentMethodId=&saleId=&serviceOrderId=&from=&to=&q=` | Lista paginada; `totalAmount` = suma del filtro (solo válidos, salvo `status=CANCELLED`) |
+| POST | `/expenses` | `{ clientRequestId, amount, categoryId, description, expenseDate?, paymentMethodId?, supplier?, reference?, notes?, saleId?, serviceOrderId? }`. Folio `GTO-AÑO-0001`; idempotente; la fecha no puede ser futura |
+| GET/PATCH | `/expenses/:id` | Detalle / corregir un gasto válido (la bitácora guarda valor anterior y nuevo) |
+| GET | `/expenses/:id/history` | Historial |
+| POST | `/expenses/:id/cancel` | `{ reason }`. `409 EXPENSE_ALREADY_CANCELLED`; un gasto cancelado ya no se modifica (`409 EXPENSE_CANCELLED`) |
+| POST/GET/DELETE | `/expenses/:id/receipt` | Foto del ticket o factura (multipart `file`, JPG/PNG/WEBP, máx. 5 MB) |
+| GET/POST | `/settings/expense-categories[?includeInactive=true]` | Categorías `{ name, isMerchandise?, sortOrder? }`. `409 EXPENSE_CATEGORY_EXISTS` |
+| PATCH | `/settings/expense-categories/:id` | `{ name?, isMerchandise?, sortOrder?, isActive? }` |
 
 ### Órdenes de servicio
 | Método | Ruta | Descripción |
@@ -119,11 +132,14 @@ Códigos HTTP: `200/201` éxito · `204` sin contenido · `400` validación · `
 ### Dashboard, reportes y búsqueda
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/dashboard?from=&to=` | Vendido vs. cobrado (hoy y periodo), cotizaciones, saldo por cobrar, servicios, garantías por vencer |
+| GET | `/dashboard?from=&to=` | Vendido vs. cobrado (hoy y periodo), cotizaciones, saldo por cobrar, servicios, garantías por vencer, gastos (hoy y periodo) y `netCashFlow` (cobrado − gastos del periodo) |
 | GET | `/reports/sales?from=&to=&groupBy=day\|month&format=json\|csv` | Ventas registradas |
 | GET | `/reports/income?…` | Ingresos cobrados por periodo y método |
 | GET | `/reports/receivables?format=` | Saldos por cliente |
 | GET | `/reports/top-items?from=&to=&limit=` | Más vendidos |
 | GET | `/reports/quotes?from=&to=` | Cotizaciones por estado y conversión |
 | GET | `/reports/service-orders?from=&to=` | Completadas y pendientes |
-| GET | `/search?q=` | Búsqueda global (incluye `pdfPath` de cada documento) |
+| GET | `/reports/profit?from=&to=&format=json\|csv` | Utilidad: ventas sin impuestos − costo de lo vendido − gastos de operación. Avisa de productos vendidos sin costo |
+| GET | `/reports/cash-flow?from=&to=&groupBy=&format=` | Entradas (pagos) y salidas (gastos) por periodo, acumulado y por método |
+| GET | `/reports/expenses?from=&to=&groupBy=&format=` | Gastos por periodo, categoría y método. CSV: un renglón por gasto |
+| GET | `/search?q=` | Búsqueda global (incluye `pdfPath` de cada documento; también gastos por folio, descripción, proveedor o referencia) |

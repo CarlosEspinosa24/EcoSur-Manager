@@ -243,6 +243,69 @@ export interface PaymentMethod {
   sortOrder: number;
 }
 
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  isMerchandise: boolean;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface Expense {
+  id: string;
+  folio: string;
+  categoryId: string;
+  description: string;
+  amount: string;
+  /** Fecha sin hora ("2026-10-28T00:00:00.000Z"): mostrar con dateOnly(). */
+  expenseDate: string;
+  paymentMethodId: string | null;
+  methodName: string | null;
+  supplier: string | null;
+  reference: string | null;
+  notes: string | null;
+  saleId: string | null;
+  serviceOrderId: string | null;
+  receiptPath: string | null;
+  status: 'VALID' | 'CANCELLED';
+  cancelReason: string | null;
+  updatedAt: string;
+  category: { id: string; name: string; isMerchandise: boolean };
+}
+
+export interface ExpenseDetail extends Expense {
+  sale: { id: string; folio: string; customer: { id: string; name: string } } | null;
+  serviceOrder: { id: string; folio: string; type: string; customer: { id: string; name: string } } | null;
+}
+
+/** Lista de gastos: además de la página, la suma del filtro (solo gastos válidos). */
+export interface ExpensePage extends Paginated<Expense> {
+  totalAmount: string;
+}
+
+export interface SaleProfit {
+  saleId: string;
+  status: string;
+  revenue: string;
+  cost: string;
+  productsWithoutCost: number;
+  expenses: {
+    operating: string;
+    merchandisePurchases: string;
+    items: {
+      id: string;
+      folio: string;
+      description: string;
+      amount: string;
+      expenseDate: string;
+      category: { name: string; isMerchandise: boolean };
+      serviceOrder: { id: string; folio: string } | null;
+    }[];
+  };
+  profit: string;
+  margin: number | null;
+}
+
 export interface BusinessSettings {
   businessName: string;
   legalName: string | null;

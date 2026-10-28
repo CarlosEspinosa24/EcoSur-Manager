@@ -37,6 +37,9 @@ interface Dashboard {
     upcoming: { id: string; folio: string; type: string; status: string; scheduledAt: string; customer: { name: string } }[];
   };
   warranties: { expiringIn30Days: number };
+  expenses: { today: { count: number; total: string }; period: { count: number; total: string } };
+  /** Cobrado − gastos pagados en el periodo. */
+  netCashFlow: string;
 }
 
 type Period = 'month' | 'year' | 'last30';
@@ -56,6 +59,7 @@ const QUICK_ACTIONS: { label: string; icon: IconName; href: Href }[] = [
   { label: 'Cliente', icon: 'person-add-outline', href: '/customers/new' },
   { label: 'Cotizar', icon: 'document-text-outline', href: '/quotes/new' },
   { label: 'Orden', icon: 'construct-outline', href: '/service-orders/new' },
+  { label: 'Gasto', icon: 'wallet-outline', href: '/expenses/new' },
   { label: 'Buscar', icon: 'search-outline', href: '/search' },
 ];
 
@@ -149,7 +153,21 @@ export default function DashboardScreen() {
             <Text variant="small">{d.collected.period.count} pago(s)</Text>
           </View>
         </Row>
-        <Text variant="small">“Vendido” incluye ventas a crédito; “cobrado” es dinero recibido.</Text>
+        <View style={styles.hDivider} />
+        <Row style={styles.periodRow}>
+          <Pressable style={styles.flex} onPress={() => router.push('/expenses')} accessibilityRole="button" accessibilityLabel={`Gastos ${PERIOD_LABEL[period]} ${money(d.expenses.period.total)}`}>
+            <Text variant="small">Gastos {PERIOD_LABEL[period]}</Text>
+            <Text variant="money" style={[styles.periodValue, { color: colors.warning }]}>{money(d.expenses.period.total)}</Text>
+            <Text variant="small">{d.expenses.period.count} gasto(s)</Text>
+          </Pressable>
+          <View style={styles.vDivider} />
+          <Pressable style={styles.flex} onPress={() => router.push('/reports')} accessibilityRole="button" accessibilityLabel={`Flujo neto ${money(d.netCashFlow)}`}>
+            <Text variant="small">Flujo neto</Text>
+            <Text variant="money" style={[styles.periodValue, { color: Number(d.netCashFlow) < 0 ? colors.danger : colors.text }]}>{money(d.netCashFlow)}</Text>
+            <Text variant="small">Cobrado − gastos</Text>
+          </Pressable>
+        </Row>
+        <Text variant="small">“Vendido” incluye ventas a crédito; “cobrado” es dinero recibido. La utilidad está en Reportes.</Text>
       </Card>
 
       <SectionTitle>Por atender</SectionTitle>
@@ -219,4 +237,5 @@ const styles = StyleSheet.create({
   periodRow: { alignItems: 'stretch', gap: spacing.lg },
   periodValue: { fontSize: 20, lineHeight: 28 },
   vDivider: { width: 1, backgroundColor: colors.borderSubtle },
+  hDivider: { height: 1, backgroundColor: colors.borderSubtle },
 });

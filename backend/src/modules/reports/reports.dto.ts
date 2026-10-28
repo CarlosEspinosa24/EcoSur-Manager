@@ -42,6 +42,13 @@ export class TopItemsQueryDto extends PeriodQueryDto {
   format: 'json' | 'csv' = 'json';
 }
 
+export class ProfitQueryDto extends PeriodQueryDto {
+  @ApiPropertyOptional({ enum: ['json', 'csv'], default: 'json' })
+  @IsOptional()
+  @IsIn(['json', 'csv'])
+  format: 'json' | 'csv' = 'json';
+}
+
 export class CsvQueryDto {
   @ApiPropertyOptional({ enum: ['json', 'csv'], default: 'json' })
   @IsOptional()

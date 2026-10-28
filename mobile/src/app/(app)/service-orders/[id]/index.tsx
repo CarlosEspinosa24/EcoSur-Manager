@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { AuthImage, imageForm } from '@/components/domain/AuthImage';
 import { DocumentActions } from '@/components/domain/DocumentActions';
 import { materialsToLines } from '@/components/domain/MaterialsEditor';
+import { ServiceOrderExpenses } from '@/components/domain/ServiceOrderExpenses';
 import { HistoryList } from '@/components/domain/HistoryList';
 import {
   Badge,
@@ -219,6 +220,7 @@ export default function ServiceOrderDetailScreen() {
           onPress={() => router.push({ pathname: '/warranties/new', params: { customerId: o.customer.id, serviceOrderId: id, saleId: o.saleId ?? undefined, type: 'WORKMANSHIP' } })} />
       )}
 
+      <ServiceOrderExpenses serviceOrderId={id} canAdd={o.status !== 'CANCELLED'} />
       <HistoryList path={`/service-orders/${id}/history`} queryKey={key} />
 
       <TextPromptDialog

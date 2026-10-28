@@ -9,6 +9,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
+import { ExpensesModule } from './modules/expenses/expenses.module.js';
 import { SalesModule } from './modules/sales/sales.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { ServiceOrdersModule } from './modules/service-orders/service-orders.module.js';
@@ -39,6 +40,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     SalesModule,
     ServiceOrdersModule,
     WarrantiesModule,
+    ExpensesModule,
     ReportsModule,
   ],
   controllers: [HealthController],

@@ -63,6 +63,13 @@ export class ReportsService {
         _count: true,
       });
 
+    const expensesIn = (from: string, to: string) =>
+      this.prisma.expense.aggregate({
+        where: { status: 'VALID', expenseDate: { gte: dateOnly(from), lte: dateOnly(to) } },
+        _sum: { amount: true },
+        _count: true,
+      });
+
     const [
       salesToday,
       salesPeriod,
@@ -75,6 +82,8 @@ export class ReportsService {
       scheduledInstallations,
       upcoming,
       expiring,
+      expensesToday,
+      expensesPeriod,
     ] = await Promise.all([
       salesIn(todayRange.gte, todayRange.lt),
       salesIn(p.gte, p.lt),
@@ -118,6 +127,8 @@ export class ReportsService {
       this.prisma.warranty.count({
         where: { status: 'ACTIVE', endDate: { gte: todayDate, lte: dateOnly(addDays(today, 30)) } },
       }),
+      expensesIn(today, today),
+      expensesIn(p.from, p.to),
     ]);
 
     const quoteCount = (s: string) => quoteGroups.find((g) => g.status === s)?._count ?? 0;
@@ -148,6 +159,14 @@ export class ReportsService {
         upcoming,
       },
       warranties: { expiringIn30Days: expiring },
+      expenses: {
+        today: { count: expensesToday._count, total: money(expensesToday._sum.amount) },
+        period: { count: expensesPeriod._count, total: money(expensesPeriod._sum.amount) },
+      },
+      /** Flujo neto del periodo: cobrado − gastos pagados (incluye compras de mercancía). */
+      netCashFlow: dec(collectedPeriod._sum.amount)
+        .minus(dec(expensesPeriod._sum.amount))
+        .toFixed(2),
     };
   }
 

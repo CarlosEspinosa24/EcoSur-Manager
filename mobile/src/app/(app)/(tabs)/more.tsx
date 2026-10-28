@@ -12,6 +12,7 @@ const SECTIONS: { title: string; items: { label: string; hint: string; icon: Ico
     items: [
       { label: 'Ventas', hint: 'Notas de venta y saldos', icon: 'cart-outline', href: '/sales' },
       { label: 'Pagos', hint: 'Cobros registrados y comprobantes', icon: 'cash-outline', href: '/payments' },
+      { label: 'Gastos', hint: 'Compras, gasolina, sueldos y demás salidas', icon: 'wallet-outline', href: '/expenses' },
       { label: 'Garantías', hint: 'Vigentes, por vencer e incidencias', icon: 'shield-checkmark-outline', href: '/warranties' },
       { label: 'Catálogo', hint: 'Productos, servicios y precios', icon: 'pricetags-outline', href: '/catalog' },
     ],
@@ -19,7 +20,7 @@ const SECTIONS: { title: string; items: { label: string; hint: string; icon: Ico
   {
     title: 'Análisis',
     items: [
-      { label: 'Reportes', hint: 'Ventas, ingresos, saldos y más', icon: 'bar-chart-outline', href: '/reports' },
+      { label: 'Reportes', hint: 'Ventas, utilidad, flujo de efectivo y más', icon: 'bar-chart-outline', href: '/reports' },
       { label: 'Búsqueda global', hint: 'Cualquier registro o documento', icon: 'search-outline', href: '/search' },
     ],
   },

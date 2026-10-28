@@ -43,6 +43,13 @@ Barra inferior: **Inicio** (resumen) · **Clientes** · **Cotizaciones** · **Se
 
 > Las notas de venta y comprobantes **no son facturas fiscales (CFDI)**.
 
+## Gastos
+
+- **Registrar gasto**: botón **Gasto** del Inicio, **Más → Gastos** o el botón **+ Gasto** dentro de una venta u orden de servicio (así queda ligado a ese trabajo).
+- Captura importe, categoría, descripción y fecha; opcionalmente método de pago, proveedor, referencia (factura o ticket) y notas. Después puedes agregar la **foto del ticket**.
+- **Corregir** (lápiz arriba a la derecha): el cambio queda en el historial con el valor anterior. **Cancelar** pide motivo; el gasto deja de contar pero no se borra.
+- **Categorías** (Configuración → Categorías de gastos): agrega las tuyas o desactiva las que no uses. Marca como **compra de mercancía** la compra de equipos que vas a revender: cuenta como dinero que salió, pero no se resta en la utilidad, porque su costo ya se cuenta al venderlos (costo del catálogo).
+
 ## Servicios e instalaciones
 
 - **Nueva orden**: cliente, tipo (instalación, mantenimiento, reparación…), descripción, equipos, dirección (se toma del cliente), fecha y responsable. Sin fecha queda "Pendiente".
@@ -60,13 +67,15 @@ Barra inferior: **Inicio** (resumen) · **Clientes** · **Cotizaciones** · **Se
 ## Reportes
 
 - **Ventas e ingresos**: elige fechas y agrupa por día o mes. Compara lo vendido con lo cobrado.
+- **Utilidad**: ventas sin impuestos − costo de lo vendido − gastos de operación, con el margen. Avisa si vendiste productos sin costo registrado (captúralo en el catálogo para que la utilidad sea real). También muestra el **flujo de efectivo** (dinero que entró − dinero que salió, por método de pago) y los **gastos por categoría**.
+- **Utilidad de una venta**: en el detalle de cada venta, la tarjeta "Utilidad (interna)" resta el costo de los conceptos y los gastos ligados. No aparece en los PDF del cliente.
 - **Por cobrar**: saldos por cliente.
 - **Más**: productos más vendidos, cotizaciones por estado y conversión, órdenes completadas y pendientes.
 - **CSV** exporta el reporte para abrirlo en Excel o Google Sheets.
 
 ## Búsqueda global
 
-**Más → Búsqueda global**: escribe un nombre, folio (COT-, VTA-, PAG-, OS-, GAR-), referencia de pago o número de serie.
+**Más → Búsqueda global**: escribe un nombre, folio (COT-, VTA-, PAG-, OS-, GAR-, GTO-), referencia de pago, número de serie o la descripción o proveedor de un gasto.
 
 ## Seguridad
 

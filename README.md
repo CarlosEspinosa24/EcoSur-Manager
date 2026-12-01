@@ -64,3 +64,7 @@ Guía detallada: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 - Las notas de venta y comprobantes **no son facturas fiscales (CFDI)**. La facturación electrónica sería una integración independiente.
 - No se incluyen tasas de impuestos, datos fiscales ni condiciones comerciales: el negocio los configura en la app.
 - Nunca subas archivos `.env` ni credenciales al repositorio.
+
+## Licencia
+
+EcoSur Manager se distribuye con la [licencia MIT](LICENSE). Los componentes de terceros (dependencias de npm y `.agents/skills/`) conservan sus propias licencias.

@@ -1,6 +1,7 @@
 {
   "name": "ecosur-manager",
   "private": true,
+  "license": "MIT",
   "description": "EcoSur Manager: comandos para trabajar con todo el proyecto desde la raíz",
   "scripts": {
     "dev": "node scripts/dev.mjs",
